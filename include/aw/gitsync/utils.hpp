@@ -18,6 +18,9 @@ std::string parse_latest_version(std::string_view json_response, std::string_vie
     Returns: 1 if v1 > v2, -1 if v1 < v2, 0 if equal, -2 if parsing error */
 int compare_versions(std::string_view v1, std::string_view v2);
 
+/** Get platform-specific executable suffix (empty on Unix, .exe on Windows). */
+std::string get_executable_suffix();
+
 /** Get platform-specific update file name (gitsync-update or gitsync-update.exe). */
 std::string get_update_file_name();
 
