@@ -1,7 +1,7 @@
-#include <catch2/catch_test_macros.hpp>
-
 #include <filesystem>
 #include <fstream>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include "aw/gitsync/self_update.hpp"
 #include "aw/gitsync/utils.hpp"

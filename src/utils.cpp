@@ -143,19 +143,19 @@ std::string get_build_preset() {
     return GITSYNC_BUILD_PRESET;
 #else
     /* Fallback if preset not set at compile time */
-#ifdef _WIN32
-#ifdef NDEBUG
+#    ifdef _WIN32
+#        ifdef NDEBUG
     return "msvc-release";
-#else
+#        else
     return "msvc-debug";
-#endif
-#else
-#ifdef NDEBUG
+#        endif
+#    else
+#        ifdef NDEBUG
     return "gcc-15-release";
-#else
+#        else
     return "gcc-15-debug";
-#endif
-#endif
+#        endif
+#    endif
 #endif
 }
 

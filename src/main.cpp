@@ -208,8 +208,8 @@ void check_for_update(const ConfigSettings& config) {
     std::filesystem::path parent_dir = current_exe.parent_path();
     std::filesystem::path update_file = parent_dir / update_file_name;
 
-    const std::string download_cmd =
-        std::format(R"(curl -fL --retry 3 --retry-delay 1 -o "{}" "{}")", update_file.string(), asset_url);
+    const std::string download_cmd = std::format(
+        R"(curl -fL --retry 3 --retry-delay 1 -o "{}" "{}")", update_file.string(), asset_url);
     int download_status = std::system(download_cmd.c_str());
     if (download_status != 0) {
         spdlog::warn("Download failed (curl exit code: {})", download_status);

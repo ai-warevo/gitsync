@@ -1,9 +1,9 @@
 #include "aw/gitsync/self_update.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -41,8 +41,7 @@ bool is_valid_update_binary(const fs::path& path) {
 #ifdef _WIN32
     return magic[0] == 'M' && magic[1] == 'Z';
 #elif defined(__APPLE__)
-    return (magic[0] == 0xCF && magic[1] == 0xFA) ||
-           (magic[0] == 0xCA && magic[1] == 0xFE);
+    return (magic[0] == 0xCF && magic[1] == 0xFA) || (magic[0] == 0xCA && magic[1] == 0xFE);
 #else
     return magic[0] == 0x7F && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F';
 #endif
@@ -118,13 +117,15 @@ std::pair<bool, std::optional<UpdateError>> self_update(const fs::path& current_
     }
     if (!is_valid_update_binary(update_bin)) {
         fs::remove(update_bin, ec);
-        return {false, UpdateError{"Downloaded update is not a valid executable for this platform"}};
+        return {false,
+                UpdateError{"Downloaded update is not a valid executable for this platform"}};
     }
 
     /* Keep the old binary until the replacement has been validated and started. */
     fs::remove(old_exe, ec);
     if (ec) {
-        return {false, UpdateError{std::format("Failed to remove previous backup: {}", ec.message())}};
+        return {false,
+                UpdateError{std::format("Failed to remove previous backup: {}", ec.message())}};
     }
 
     fs::rename(current_exe, old_exe, ec);
@@ -137,9 +138,10 @@ std::pair<bool, std::optional<UpdateError>> self_update(const fs::path& current_
         std::error_code rollback_ec;
         fs::rename(old_exe, current_exe, rollback_ec);
         if (rollback_ec) {
-            return {false, UpdateError{std::format(
-                         "Failed to install update ({}); rollback failed ({}): original binary remains at {}",
-                         ec.message(), rollback_ec.message(), old_exe.string())}};
+            return {false, UpdateError{std::format("Failed to install update ({}); rollback failed "
+                                                   "({}): original binary remains at {}",
+                                                   ec.message(), rollback_ec.message(),
+                                                   old_exe.string())}};
         }
         return {false, UpdateError{std::format("Failed to install update: {}", ec.message())}};
     }
@@ -154,8 +156,8 @@ std::pair<bool, std::optional<UpdateError>> self_update(const fs::path& current_
         fs::rename(old_exe, current_exe, rollback_ec);
         if (rollback_ec) {
             return {false, UpdateError{std::format(
-                         "Failed to set update permissions ({}); rollback failed ({})",
-                         ec.message(), rollback_ec.message())}};
+                               "Failed to set update permissions ({}); rollback failed ({})",
+                               ec.message(), rollback_ec.message())}};
         }
         return {false, UpdateError{"Failed to set update permissions; original binary restored"}};
     }
@@ -182,8 +184,8 @@ std::pair<bool, std::optional<UpdateError>> self_update(const fs::path& current_
         const auto create_error = GetLastError();
         const auto rollback_error = rollback();
         if (!rollback_error.empty()) {
-            return {false, UpdateError{std::format(
-                         "CreateProcessW error: {}; rollback failed: {}", create_error, rollback_error)}};
+            return {false, UpdateError{std::format("CreateProcessW error: {}; rollback failed: {}",
+                                                   create_error, rollback_error)}};
         }
         return {false, UpdateError{std::format("CreateProcessW error: {}; original binary restored",
                                                create_error)}};
