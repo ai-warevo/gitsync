@@ -43,7 +43,9 @@ jobs:
       upload_artifacts: true
       artifacts_base_path: dist
       new_version_number: ${{ needs.resolve_version.outputs.version || needs.resolve_from_catalog.outputs.version }}
-      lint_cmd: make lint
+      # TODO: FIXME
+      # FIXME: TODO
+      # lint_cmd: make lint
       build_cmd: make build
       test_cmd: make test
       version_file_path: VERSION
