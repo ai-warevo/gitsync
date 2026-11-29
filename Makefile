@@ -26,6 +26,7 @@ STAGED_CPP_FILES = $(shell git diff --cached --name-only --diff-filter=ACMR 2>/d
 CPP_SOURCE_FILES = $(shell find src tests -type f \( -false $(patsubst %,-o -name '*.%',$(SRC_EXTS)) \) 2>/dev/null)
 CMAKE_INSTALL_CONFIG := $(if $(filter debug-% %-debug %-coverage %-asan %-tsan,$(PRESET)),Debug,Release)
 
+CONAN_CMD ?= $(shell command -v conan 2>/dev/null || echo uvx conan)
 CONAN_PROFILE ?= $(if $(findstring msvc,$(PRESET)),./conanprofiles/msvc,\
                  $(if $(findstring clang22-libcxx,$(PRESET)),./conanprofiles/clang22-libcxx,\
                  $(if $(findstring clang,$(PRESET)),./conanprofiles/clang22-libstdcxx,\
@@ -49,7 +50,7 @@ help:
 	@echo "  make weekly-deep             Run sanitizers and coverage"
 
 $(CONAN_TOOLCHAIN): conanfile.txt $(CONAN_PROFILE)
-	uvx conan install . \
+	$(CONAN_CMD) install . \
 		-pr=$(CONAN_PROFILE) \
 		-s build_type=$(CMAKE_INSTALL_CONFIG) \
 		--output-folder=build/$(PRESET) \
