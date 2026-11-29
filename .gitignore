@@ -16,6 +16,20 @@ CTestTestfile.cmake
 _deps/
 compile_commands.json
 
+# Conan generated files
+conan_toolchain.cmake
+cmakedeps_macros.cmake
+conandeps_legacy.cmake
+conanbuild.sh
+conanbuild.ps1
+conanrun.sh
+conanrun.ps1
+*Targets.cmake
+*-config.cmake
+*-config-version.cmake
+*-release-*.cmake
+CMakePresets.json
+
 # Coverage
 *.gcov
 *.gcda

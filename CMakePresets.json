@@ -1,8 +1,8 @@
 {
-  "version": 6,
+  "version": 7,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 23,
+    "minor": 31,
     "patch": 0
   },
   "configurePresets": [
@@ -70,39 +70,39 @@
       }
     },
     {
-      "name": "clang18-libcxx-base",
+      "name": "clang22-libcxx-base",
       "hidden": true,
       "inherits": "base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++-18",
+        "CMAKE_CXX_COMPILER": "clang++-22",
         "CMAKE_CXX_FLAGS": "-stdlib=libc++",
         "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -lc++abi"
       }
     },
     {
-      "name": "clang18-libcxx-debug",
-      "inherits": ["clang18-libcxx-base", "cfg-debug"]
+      "name": "clang22-libcxx-debug",
+      "inherits": ["clang22-libcxx-base", "cfg-debug"]
     },
     {
-      "name": "clang18-libcxx-release",
-      "inherits": ["clang18-libcxx-base", "cfg-release"]
+      "name": "clang22-libcxx-release",
+      "inherits": ["clang22-libcxx-base", "cfg-release"]
     },
     {
-      "name": "clang18-libstdcxx-base",
+      "name": "clang22-libstdcxx-base",
       "hidden": true,
       "inherits": "base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++-18",
+        "CMAKE_CXX_COMPILER": "clang++-22",
         "CMAKE_CXX_FLAGS": "-stdlib=libstdc++"
       }
     },
     {
-      "name": "clang18-libstdcxx-debug",
-      "inherits": ["clang18-libstdcxx-base", "cfg-debug"]
+      "name": "clang22-libstdcxx-debug",
+      "inherits": ["clang22-libstdcxx-base", "cfg-debug"]
     },
     {
-      "name": "clang18-libstdcxx-release",
-      "inherits": ["clang18-libstdcxx-base", "cfg-release"]
+      "name": "clang22-libstdcxx-release",
+      "inherits": ["clang22-libstdcxx-base", "cfg-release"]
     },
     {
       "name": "msvc-base",
@@ -161,7 +161,7 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "clang++"
+        "CMAKE_CXX_COMPILER": "clang++-22"
       }
     },
     {
@@ -170,7 +170,7 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_CXX_COMPILER": "clang++"
+        "CMAKE_CXX_COMPILER": "clang++-22"
       }
     },
     {
@@ -179,7 +179,7 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_CXX_COMPILER": "clang++-22",
         "CMAKE_CXX_FLAGS": "-stdlib=libc++",
         "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -lc++abi",
         "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libc++"
@@ -191,7 +191,7 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_CXX_COMPILER": "clang++-22",
         "CMAKE_CXX_FLAGS": "-stdlib=libc++",
         "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -lc++abi",
         "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libc++"
@@ -227,12 +227,12 @@
       }
     },
     {
-      "name": "clang18-libcxx",
-      "displayName": "Debug, clang-18 + libc++",
+      "name": "clang22-libcxx",
+      "displayName": "Debug, clang-22 + libc++",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "clang++-18",
+        "CMAKE_CXX_COMPILER": "clang++-22",
         "CMAKE_CXX_FLAGS": "-stdlib=libc++",
         "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -lc++abi",
         "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libc++"
@@ -261,20 +261,20 @@
       "configurePreset": "gcc-15-tsan"
     },
     {
-      "name": "clang18-libcxx-debug",
-      "configurePreset": "clang18-libcxx-debug"
+      "name": "clang22-libcxx-debug",
+      "configurePreset": "clang22-libcxx-debug"
     },
     {
-      "name": "clang18-libcxx-release",
-      "configurePreset": "clang18-libcxx-release"
+      "name": "clang22-libcxx-release",
+      "configurePreset": "clang22-libcxx-release"
     },
     {
-      "name": "clang18-libstdcxx-debug",
-      "configurePreset": "clang18-libstdcxx-debug"
+      "name": "clang22-libstdcxx-debug",
+      "configurePreset": "clang22-libstdcxx-debug"
     },
     {
-      "name": "clang18-libstdcxx-release",
-      "configurePreset": "clang18-libstdcxx-release"
+      "name": "clang22-libstdcxx-release",
+      "configurePreset": "clang22-libstdcxx-release"
     },
     {
       "name": "msvc-debug",
@@ -342,8 +342,8 @@
       "configuration": "Release"
     },
     {
-      "name": "clang18-libcxx",
-      "configurePreset": "clang18-libcxx"
+      "name": "clang22-libcxx",
+      "configurePreset": "clang22-libcxx"
     }
   ],
   "testPresets": [
@@ -380,24 +380,24 @@
       }
     },
     {
-      "name": "clang18-libcxx-debug",
+      "name": "clang22-libcxx-debug",
       "inherits": "test-base",
-      "configurePreset": "clang18-libcxx-debug"
+      "configurePreset": "clang22-libcxx-debug"
     },
     {
-      "name": "clang18-libcxx-release",
+      "name": "clang22-libcxx-release",
       "inherits": "test-base",
-      "configurePreset": "clang18-libcxx-release"
+      "configurePreset": "clang22-libcxx-release"
     },
     {
-      "name": "clang18-libstdcxx-debug",
+      "name": "clang22-libstdcxx-debug",
       "inherits": "test-base",
-      "configurePreset": "clang18-libstdcxx-debug"
+      "configurePreset": "clang22-libstdcxx-debug"
     },
     {
-      "name": "clang18-libstdcxx-release",
+      "name": "clang22-libstdcxx-release",
       "inherits": "test-base",
-      "configurePreset": "clang18-libstdcxx-release"
+      "configurePreset": "clang22-libstdcxx-release"
     },
     {
       "name": "msvc-debug",
@@ -507,8 +507,8 @@
       }
     },
     {
-      "name": "clang18-libcxx",
-      "configurePreset": "clang18-libcxx",
+      "name": "clang22-libcxx",
+      "configurePreset": "clang22-libcxx",
       "output": {
         "outputOnFailure": true
       }

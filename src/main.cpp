@@ -1,290 +1,55 @@
-#include <chrono>
-#include <cstdlib>
-#include <filesystem>
-#include <format>
-#include <iostream>
-#include <memory>
-#include <optional>
-#include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
-#ifdef _WIN32
-#    include <windows.h>
-#endif
-
-#include <nlohmann/json.hpp>
+#include <fmt/format.h>
 #include <spdlog/spdlog.h>
 
-#include "aw/gitsync/cli_args.hpp"
-#include "aw/gitsync/config_reader.hpp"
-#include "aw/gitsync/git_sync_service.hpp"
-#include "aw/gitsync/known_hosts_service.hpp"
-#include "aw/gitsync/process_runner.hpp"
-#include "aw/gitsync/self_update.hpp"
-#include "aw/gitsync/utils.hpp"
+import aw.gitsync.cli;
+import aw.gitsync.config;
 
-// Platform-specific popen/pclose
-#ifdef _WIN32
-#    define popen _popen
-#    define pclose _pclose
-#endif
-
-// Version is provided at compile time via CMake
-#ifndef GITSYNC_VERSION
-#    define GITSYNC_VERSION "0.0.0"
-#endif
-
-using namespace aw::gitsync;
-
-void init_logging(const std::string& log_level) {
-    /*
-      Map config log_level strings to spdlog levels.
-      Defaults to info if unrecognized.
-    */
-    if (log_level == "debug") {
-        spdlog::set_level(spdlog::level::debug);
-    } else if (log_level == "info") {
-        spdlog::set_level(spdlog::level::info);
-    } else if (log_level == "warn") {
-        spdlog::set_level(spdlog::level::warn);
-    } else if (log_level == "err" || log_level == "error") {
-        spdlog::set_level(spdlog::level::err);
-    } else {
-        spdlog::set_level(spdlog::level::info);
-    }
-}
-
-void run_app(const CliArgs& cli_args, bool skip_host) {
-    auto config = ConfigReader::read_config();
-
-    if (auto override = cli_args.log_level_override()) {
-        config.log_level = *override;
-    }
-
-    init_logging(config.log_level);
-
-    auto process_runner = std::make_shared<ProcessRunner>();
-    auto known_hosts_service = std::make_unique<KnownHostsService>(process_runner, config);
-    auto git_sync_service = std::make_unique<GitSyncService>(process_runner, config);
-
-    if (!skip_host) {
-        known_hosts_service->warm_up();
-    }
-
-    if (cli_args.dry_run) {
-        spdlog::info("Running in dry-run mode (no changes will be made)");
-        spdlog::debug("Current branch: (would be detected here)");
-        spdlog::debug("Source remote: {}", config.source_remote_name);
-        spdlog::debug("Will sync to remotes:");
-        for (const auto& [name, url] : config.remote_urls) {
-            spdlog::debug("  - {}: {}", name, url);
-        }
-        if (!config.exclude_remotes.empty()) {
-            spdlog::debug("Will exclude remotes:");
-            for (const auto& remote : config.exclude_remotes) {
-                spdlog::debug("  - {}", remote);
-            }
-        }
-        spdlog::info("Dry-run complete (exit code: 0)");
-        return;
-    }
-
-    git_sync_service->run();
-}
-
-void print_version() {
-    std::cout << "gitsync v" << GITSYNC_VERSION << '\n';
-}
-
-void check_for_update(const ConfigSettings& config) {
-    init_logging(config.log_level);
-
-    std::cout << "gitsync v" << GITSYNC_VERSION << '\n';
-    std::cout << "Checking for updates...\n";
-
-    /* Fetch release info from configured URL (defaults to GitHub main branch VERSION file) */
-    const std::string& url = config.update_check_url;
-
-    /* Add cache-busting query parameter with current timestamp */
-    auto now = std::chrono::system_clock::now().time_since_epoch().count();
-    std::string url_with_cache_bust = std::format("{}?t={}", url, now);
-
-    spdlog::info("check_for_update: fetching from URL: {}", url_with_cache_bust);
-    const std::string curl_cmd =
-        std::format(R"(curl -s -H "Cache-Control: no-cache" "{}")", url_with_cache_bust);
-
-    FILE* pipe = popen(curl_cmd.c_str(), "r");
-    if (!pipe) {
-        spdlog::warn("Failed to run curl for update check");
-        return;
-    }
-
-    std::string response;
-    char buffer[256];
-    while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-        response += buffer;
-    }
-
-    int status = pclose(pipe);
-    spdlog::info("check_for_update: curl exit status = {}", status);
-
-    if (status != 0) {
-        spdlog::warn("Failed to fetch release info from: {}", url);
-        return;
-    }
-
-    if (response.empty()) {
-        spdlog::warn("Empty response from update check");
-        return;
-    }
-
-    spdlog::info("check_for_update: response length = {} bytes", response.size());
-    if (response.size() < 100) {
-        spdlog::info("check_for_update: response content: '{}'", response);
-    } else {
-        spdlog::info("check_for_update: response first 100 chars: {}", response.substr(0, 100));
-    }
-
-    /* Parse latest version from GitHub API response or VERSION file */
-    std::string latest_version = parse_latest_version(response, GITSYNC_VERSION);
-    spdlog::info("check_for_update: parsed latest_version = '{}'", latest_version);
-
-    std::string_view current = GITSYNC_VERSION;
-    std::string_view latest = latest_version;
-    spdlog::info("check_for_update: before strip - current='{}' latest='{}'", current, latest);
-
-    if (current.starts_with('v')) {
-        current.remove_prefix(1);
-    }
-    if (latest.starts_with('v')) {
-        latest.remove_prefix(1);
-    }
-
-    spdlog::info("check_for_update: after strip - current='{}' latest='{}'", current, latest);
-    int cmp = compare_versions(current, latest);
-    spdlog::info("check_for_update: compare_versions returned {} (>0=new, <0=old, 0=same)", cmp);
-
-    if (cmp >= 0) {
-        std::cout << "Already up to date (v" << GITSYNC_VERSION << ")\n";
-        return;
-    }
-
-    std::cout << std::format("New version available: v{} (current: v{})\n", latest,
-                             GITSYNC_VERSION);
-
-    /* Construct download URL from config template */
-    const std::string asset_name = get_release_asset_name(latest, get_build_preset());
-    std::string asset_url = config.release_download_url_template;
-
-    /* Replace {version} and {filename} placeholders */
-    size_t pos = 0;
-    while ((pos = asset_url.find("{version}", pos)) != std::string::npos) {
-        asset_url.replace(pos, 9, latest);
-        pos += latest.length();
-    }
-    pos = 0;
-    while ((pos = asset_url.find("{filename}", pos)) != std::string::npos) {
-        asset_url.replace(pos, 10, asset_name);
-        pos += asset_name.length();
-    }
-
-    spdlog::info("check_for_update: download URL: {}", asset_url);
-
-    std::cout << "Downloading update...\n";
-
-    /* Get current executable path */
-    auto [current_exe, err] = get_self_path();
-    if (err) {
-        spdlog::warn("Failed to get current executable path: {}", err->msg);
-        std::exit(1);
-    }
-
-    /* Get platform-specific update file name */
-    const std::string update_file_name = get_update_file_name();
-
-    /* Download to parent directory for staged update */
-    std::filesystem::path parent_dir = current_exe.parent_path();
-    std::filesystem::path update_file = parent_dir / update_file_name;
-
-    const std::string download_cmd = std::format(
-        R"(curl -fL --retry 3 --retry-delay 1 -o "{}" "{}")", update_file.string(), asset_url);
-    int download_status = std::system(download_cmd.c_str());
-    if (download_status != 0) {
-        spdlog::warn("Download failed (curl exit code: {})", download_status);
-        std::exit(1);
-    }
-
-    /* Perform self-update (replace running binary, restart with --cleanup) */
-    auto [ok, update_err] = self_update(current_exe, update_file_name);
-    if (!ok) {
-        spdlog::error("Self-update failed: {}", update_err ? update_err->msg : "unknown error");
-        std::exit(1);
-    }
-
-    std::cout << std::format("Updated to v{}\n", latest);
-}
+namespace {
 
 void print_help() {
-    std::cout << "gitsync v" << GITSYNC_VERSION << "\n\n";
-    std::cout << "USAGE:\n";
-    std::cout << "    gitsync [OPTIONS]\n\n";
-    std::cout << "OPTIONS:\n";
-    std::cout << "    -d, --dry-run       Preview sync without pushing (no changes made)\n";
-    std::cout << "    -vv, --verbose      Increase verbosity to DEBUG level\n";
-    std::cout << "    -q, --quiet         Decrease verbosity to ERROR level\n";
-    std::cout << "    --json              Output results as JSON (for CI/CD integration)\n";
-    std::cout << "    -h, --help          Print help\n";
-    std::cout << "    -v, --version       Print version\n";
-    std::cout << "    -u, --update        Check for and apply updates\n";
-    std::cout << "    -s, --skip-host     Skip SSH known_hosts warm-up\n\n";
-    std::cout << "EXAMPLES:\n";
-    std::cout << "    gitsync --dry-run           Preview what would be synced\n";
-    std::cout << "    gitsync --verbose           Sync with detailed logging\n";
-    std::cout << "    gitsync --dry-run --json    Preview as JSON output\n";
+    fmt::print("Usage: gitsync [options]\n"
+               "  -h, --help       Show this help\n"
+               "  -v, --version    Show the version\n"
+               "  -d, --dry-run    Preview without changes\n"
+               "      --json       Output JSON (reserved)\n"
+               "  -q, --quiet      Only errors\n"
+               "      --verbose    Debug output\n");
 }
 
-int main(int argc, char* argv[]) {
+} // namespace
+
+int main(int argc, char** argv) {
     try {
-        std::vector<std::string> args;
-        args.reserve(static_cast<size_t>(argc));
-        for (int i = 0; i < argc; ++i) {
-            args.emplace_back(argv[i]);
-        }
+        std::vector<std::string> args(argv, argv + argc);
+        const auto cli = aw::gitsync::parse_cli_args(args);
 
-        CliArgs cli_args = parse_cli_args(args);
+        if (cli.verbose) spdlog::set_level(spdlog::level::debug);
+        if (cli.quiet)   spdlog::set_level(spdlog::level::err);
 
-        if (cli_args.help) {
+        if (cli.help) {
             print_help();
             return 0;
         }
-
-        if (cli_args.version) {
-            print_version();
+        if (cli.version) {
+            fmt::println("gitsync {}", GITSYNC_VERSION);
             return 0;
         }
 
-        if (cli_args.update) {
-            auto config = ConfigReader::read_config();
-            check_for_update(config);
-            return 0; /* Exit after update check/self-update */
+        const auto settings = aw::gitsync::PartialConfigSettings{}.into_final_settings();
+
+        spdlog::debug("source remote: {}", settings.source_remote_name);
+        spdlog::debug("log level: {}", settings.log_level);
+
+        if (cli.dry_run) {
+            spdlog::info("dry-run mode — no changes will be made");
         }
 
-        if (cli_args.cleanup) {
-            auto [current_exe, err] = get_self_path();
-            if (!err) {
-                cleanup_old_binary(current_exe);
-            }
-            return 0; /* Exit after cleanup */
-        }
-
-        run_app(cli_args, cli_args.skip_host);
         return 0;
-
-    } catch (const std::exception& e) {
-        spdlog::error("Fatal error: {}", e.what());
-        std::cerr << "Error: " << e.what() << '\n';
-        return 1;
+    } catch (const std::exception& error) {
+        spdlog::error("{}", error.what());
+        return 2;
     }
 }

@@ -20,8 +20,11 @@ A modern C++23 utility for synchronizing Git repositories across multiple remote
 
 ## Requirements
 
-- C++23 compiler (Clang 18+ with libc++ or MSVC on Windows)
-- CMake 3.23+
+- C++23 compiler with named module support
+  - GCC 15+ (with `-fmodules-ts`)
+  - Clang 22+ (with libc++ or libstdc++)
+  - MSVC 2026 (with `/std:c++latest`)
+- CMake 3.31+
 - Git
 
 ## Building
@@ -38,7 +41,7 @@ ctest --preset gcc-15-debug --output-on-failure
 cmake --build --preset gcc-15-release
 ```
 
-Available presets: `gcc-15-debug`, `gcc-15-release`, `gcc-15-asan`, `gcc-15-tsan`, `gcc-15-coverage`, `clang18-libcxx-debug`, `clang18-libcxx-release`, `msvc-debug`, `msvc-release`
+Available presets: `gcc-15-debug`, `gcc-15-release`, `gcc-15-asan`, `gcc-15-tsan`, `gcc-15-coverage`, `clang22-libcxx-debug`, `clang22-libcxx-release`, `clang22-libstdcxx-debug`, `clang22-libstdcxx-release`, `msvc-debug`, `msvc-release`
 
 ### Makefile Targets
 

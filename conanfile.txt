@@ -1,0 +1,11 @@
+[requires]
+fmt/10.2.1
+spdlog/1.14.1
+
+[generators]
+CMakeDeps
+CMakeToolchain
+
+[options]
+spdlog/*:shared=False
+fmt/*:shared=False

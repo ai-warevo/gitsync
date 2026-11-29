@@ -1,0 +1,45 @@
+module;
+
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+export module aw.gitsync.config;
+
+namespace aw::gitsync {
+
+export struct ConfigSettings {
+    std::string log_level;
+    std::string remote_branch_template;
+    std::map<std::string, std::string> remote_urls;
+    std::string source_remote_name;
+    std::string ssh_key_types;
+    int max_retries;
+    std::vector<std::string> include_branches;
+    std::vector<std::string> exclude_branches;
+    std::vector<std::string> include_remotes;
+    std::vector<std::string> exclude_remotes;
+    std::string update_check_url;
+    std::string release_download_url_template;
+};
+
+export struct PartialConfigSettings {
+    std::optional<std::string> log_level;
+    std::optional<std::string> remote_branch_template;
+    std::optional<std::map<std::string, std::string>> remote_urls;
+    std::optional<std::string> source_remote_name;
+    std::optional<std::string> ssh_key_types;
+    std::optional<int> max_retries;
+    std::optional<std::vector<std::string>> include_branches;
+    std::optional<std::vector<std::string>> exclude_branches;
+    std::optional<std::vector<std::string>> include_remotes;
+    std::optional<std::vector<std::string>> exclude_remotes;
+    std::optional<std::string> update_check_url;
+    std::optional<std::string> release_download_url_template;
+
+    void merge(const PartialConfigSettings& local);
+    [[nodiscard]] ConfigSettings into_final_settings() const;
+};
+
+} // namespace aw::gitsync

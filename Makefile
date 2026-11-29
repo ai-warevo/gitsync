@@ -1,8 +1,8 @@
 VERSION ?= 0.0.1
-PRESET  ?= gcc-15-debug
+PRESET  ?= msvc-release
 
 CLANG_FORMAT ?= clang-format-18
-LINT_PRESET  ?= clang18-libcxx-debug
+LINT_PRESET  ?= clang22-libcxx-debug
 CLANG_TIDY   ?= clang-tidy-18
 CLANG_TIDY_WARNINGS_AS_ERRORS ?= --warnings-as-errors='*'
 
