@@ -6,6 +6,7 @@
 
 import aw.gitsync.cli;
 import aw.gitsync.config;
+import aw.gitsync.config_reader;
 
 namespace {
 
@@ -14,7 +15,7 @@ void print_help() {
                "  -h, --help       Show this help\n"
                "  -v, --version    Show the version\n"
                "  -d, --dry-run    Preview without changes\n"
-               "      --json       Output JSON (reserved)\n"
+               "      --json       JSON output\n"
                "  -q, --quiet      Only errors\n"
                "      --verbose    Debug output\n");
 }
@@ -38,14 +39,22 @@ int main(int argc, char** argv) {
             return 0;
         }
 
-        const auto settings = aw::gitsync::PartialConfigSettings{}.into_final_settings();
+        const auto settings = aw::gitsync::ConfigReader::read_config();
 
+        spdlog::debug("log level:     {}", settings.log_level);
         spdlog::debug("source remote: {}", settings.source_remote_name);
-        spdlog::debug("log level: {}", settings.log_level);
+        spdlog::debug("branch tmpl:   {}", settings.remote_branch_template);
+        spdlog::debug("max retries:   {}", settings.max_retries);
 
         if (cli.dry_run) {
             spdlog::info("dry-run mode — no changes will be made");
+            for (const auto& [name, url] : settings.remote_urls) {
+                spdlog::info("  remote: {} → {}", name, url);
+            }
+            return 0;
         }
+
+        spdlog::info("sync started");
 
         return 0;
     } catch (const std::exception& error) {
