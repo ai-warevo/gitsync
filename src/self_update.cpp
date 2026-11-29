@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <chrono>
+#include <array>
+#include <cerrno>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -24,6 +27,28 @@ namespace fs = std::filesystem;
 using namespace std::chrono_literals;
 
 namespace aw::gitsync {
+
+namespace {
+
+bool is_valid_update_binary(const fs::path& path) {
+    std::ifstream file(path, std::ios::binary);
+    std::array<unsigned char, 4> magic{};
+    file.read(reinterpret_cast<char*>(magic.data()), magic.size());
+    if (file.gcount() < 2) {
+        return false;
+    }
+
+#ifdef _WIN32
+    return magic[0] == 'M' && magic[1] == 'Z';
+#elif defined(__APPLE__)
+    return (magic[0] == 0xCF && magic[1] == 0xFA) ||
+           (magic[0] == 0xCA && magic[1] == 0xFE);
+#else
+    return magic[0] == 0x7F && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F';
+#endif
+}
+
+} // namespace
 
 std::pair<fs::path, std::optional<UpdateError>> get_self_path() {
 #ifdef _WIN32
@@ -88,31 +113,65 @@ std::pair<bool, std::optional<UpdateError>> self_update(const fs::path& current_
     if (!fs::exists(update_bin, ec)) {
         return {false, UpdateError{std::format("Update file not found: {}", update_bin.string())}};
     }
+    if (ec) {
+        return {false, UpdateError{std::format("Cannot inspect update file: {}", ec.message())}};
+    }
+    if (!is_valid_update_binary(update_bin)) {
+        fs::remove(update_bin, ec);
+        return {false, UpdateError{"Downloaded update is not a valid executable for this platform"}};
+    }
 
-    /* 1. Remove old .old if it exists */
+    /* Keep the old binary until the replacement has been validated and started. */
     fs::remove(old_exe, ec);
+    if (ec) {
+        return {false, UpdateError{std::format("Failed to remove previous backup: {}", ec.message())}};
+    }
 
-    /* 2. Rename current binary to .old */
     fs::rename(current_exe, old_exe, ec);
     if (ec) {
         return {false, UpdateError{std::format("Failed to rename current file: {}", ec.message())}};
     }
 
-    /* 3. Copy new file in place of old */
-    fs::copy_file(update_bin, current_exe, fs::copy_options::overwrite_existing, ec);
+    fs::rename(update_bin, current_exe, ec);
     if (ec) {
-        fs::rename(old_exe, current_exe, ec); /* rollback */
-        return {false, UpdateError{std::format("Failed to copy update: {}", ec.message())}};
+        std::error_code rollback_ec;
+        fs::rename(old_exe, current_exe, rollback_ec);
+        if (rollback_ec) {
+            return {false, UpdateError{std::format(
+                         "Failed to install update ({}); rollback failed ({}): original binary remains at {}",
+                         ec.message(), rollback_ec.message(), old_exe.string())}};
+        }
+        return {false, UpdateError{std::format("Failed to install update: {}", ec.message())}};
     }
 
 #ifndef _WIN32
-    /* 4. Set execute permissions for Unix */
     fs::permissions(current_exe,
                     fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec,
                     fs::perm_options::add, ec);
+    if (ec) {
+        fs::remove(current_exe, ec);
+        std::error_code rollback_ec;
+        fs::rename(old_exe, current_exe, rollback_ec);
+        if (rollback_ec) {
+            return {false, UpdateError{std::format(
+                         "Failed to set update permissions ({}); rollback failed ({})",
+                         ec.message(), rollback_ec.message())}};
+        }
+        return {false, UpdateError{"Failed to set update permissions; original binary restored"}};
+    }
 #endif
 
-    /* 5. Restart with cleanup flag */
+    /* Restart with cleanup flag; restore the old binary if launch fails. */
+    auto rollback = [&]() -> std::string {
+        std::error_code rollback_ec;
+        fs::remove(current_exe, rollback_ec);
+        if (rollback_ec) {
+            return std::format("could not remove failed replacement: {}", rollback_ec.message());
+        }
+        fs::rename(old_exe, current_exe, rollback_ec);
+        return rollback_ec ? rollback_ec.message() : std::string{};
+    };
+
 #ifdef _WIN32
     STARTUPINFOW si{.cb = sizeof(si)};
     PROCESS_INFORMATION pi{};
@@ -120,7 +179,14 @@ std::pair<bool, std::optional<UpdateError>> self_update(const fs::path& current_
 
     if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si,
                         &pi)) {
-        return {false, UpdateError{std::format("CreateProcessW error: {}", GetLastError())}};
+        const auto create_error = GetLastError();
+        const auto rollback_error = rollback();
+        if (!rollback_error.empty()) {
+            return {false, UpdateError{std::format(
+                         "CreateProcessW error: {}; rollback failed: {}", create_error, rollback_error)}};
+        }
+        return {false, UpdateError{std::format("CreateProcessW error: {}; original binary restored",
+                                               create_error)}};
     }
     CloseHandle(pi.hProcess);
     CloseHandle(pi.hThread);
@@ -131,7 +197,13 @@ std::pair<bool, std::optional<UpdateError>> self_update(const fs::path& current_
     char* args[] = {exe_str.data(), arg_cleanup.data(), nullptr};
 
     execv(exe_str.c_str(), args);
-    return {false, UpdateError{"execv error on restart"}};
+    const auto exec_error = errno;
+    const auto rollback_error = rollback();
+    if (!rollback_error.empty()) {
+        return {false, UpdateError{std::format("execv error: {}; rollback failed: {}", exec_error,
+                                               rollback_error)}};
+    }
+    return {false, UpdateError{"execv failed; original binary restored"}};
 #endif
 }
 

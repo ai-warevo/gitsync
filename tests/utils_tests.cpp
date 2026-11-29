@@ -1,5 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <filesystem>
+#include <fstream>
+
+#include "aw/gitsync/self_update.hpp"
 #include "aw/gitsync/utils.hpp"
 
 using namespace aw::gitsync;
@@ -78,8 +82,28 @@ TEST_CASE("get_build_preset returns compile-time or fallback preset", "[utils]")
 #ifdef GITSYNC_BUILD_PRESET
     REQUIRE(preset == GITSYNC_BUILD_PRESET);
 #else
-    /* Fallback must be non-empty and end with -debug or -release */
     REQUIRE_FALSE(preset.empty());
     REQUIRE((preset.ends_with("-debug") || preset.ends_with("-release")));
 #endif
+}
+TEST_CASE("self_update rejects invalid downloaded executable", "[self_update]") {
+    const auto root = std::filesystem::temp_directory_path() / "gitsync-self-update-test";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root);
+
+    const auto current = root / "gitsync";
+    const auto update = root / get_update_file_name();
+    {
+        std::ofstream(current) << "original";
+        std::ofstream(update) << "not an executable";
+    }
+
+    auto [ok, error] = self_update(current, get_update_file_name());
+
+    REQUIRE_FALSE(ok);
+    REQUIRE(error.has_value());
+    REQUIRE(std::filesystem::exists(current));
+    REQUIRE_FALSE(std::filesystem::exists(current.string() + ".old"));
+
+    std::filesystem::remove_all(root);
 }

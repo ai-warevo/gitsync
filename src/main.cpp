@@ -104,13 +104,6 @@ void check_for_update(const ConfigSettings& config) {
     std::cout << "gitsync v" << GITSYNC_VERSION << '\n';
     std::cout << "Checking for updates...\n";
 
-    /* Get build preset to match release binary */
-    std::string preset = get_build_preset();
-    std::string asset_name = std::format("gitsync-v{}-{}", "{version}", preset);
-#ifdef _WIN32
-    asset_name += ".exe";
-#endif
-
     /* Fetch release info from configured URL (defaults to GitHub main branch VERSION file) */
     const std::string& url = config.update_check_url;
 
@@ -182,6 +175,9 @@ void check_for_update(const ConfigSettings& config) {
                              GITSYNC_VERSION);
 
     /* Construct download URL from config template */
+    const std::string preset = get_build_preset();
+    const std::string asset_name =
+        std::format("gitsync-v{}-{}{}", latest, preset, get_executable_suffix());
     std::string asset_url = config.release_download_url_template;
 
     /* Replace {version} and {filename} placeholders */
@@ -214,8 +210,8 @@ void check_for_update(const ConfigSettings& config) {
     std::filesystem::path parent_dir = current_exe.parent_path();
     std::filesystem::path update_file = parent_dir / update_file_name;
 
-    std::string download_cmd =
-        std::format(R"(curl -L -o "{}" "{}")", update_file.string(), asset_url);
+    const std::string download_cmd =
+        std::format(R"(curl -fL --retry 3 --retry-delay 1 -o "{}" "{}")", update_file.string(), asset_url);
     int download_status = std::system(download_cmd.c_str());
     if (download_status != 0) {
         spdlog::warn("Download failed (curl exit code: {})", download_status);

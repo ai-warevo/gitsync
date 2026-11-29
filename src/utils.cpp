@@ -121,12 +121,16 @@ int compare_versions(std::string_view v1, std::string_view v2) {
     return 0;
 }
 
-std::string get_update_file_name() {
+std::string get_executable_suffix() {
 #ifdef _WIN32
-    return std::string(UPDATE_FILE_BASE) + ".exe";
+    return ".exe";
 #else
-    return std::string(UPDATE_FILE_BASE);
+    return {};
 #endif
+}
+
+std::string get_update_file_name() {
+    return std::string(UPDATE_FILE_BASE) + get_executable_suffix();
 }
 
 std::string get_build_preset() {
