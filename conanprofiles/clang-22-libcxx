@@ -1,0 +1,13 @@
+[settings]
+os=Linux
+arch=x86_64
+build_type=Release
+compiler=clang
+compiler.version=22
+compiler.libcxx=libc++
+compiler.cppstd=23
+
+[conf]
+tools.build:cxxflags=["-stdlib=libc++"]
+tools.build:exelinkflags=["-stdlib=libc++", "-lc++abi"]
+tools.build:sharedlinkflags=["-stdlib=libc++", "-lc++abi"]

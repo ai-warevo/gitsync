@@ -1,5 +1,5 @@
 VERSION ?= 0.0.1
-PRESET  ?= msvc-release
+PRESET  ?= msvc-debug
 
 CLANG_FORMAT ?= clang-format-18
 LINT_PRESET  ?= clang22-libcxx-debug
@@ -26,21 +26,38 @@ STAGED_CPP_FILES = $(shell git diff --cached --name-only --diff-filter=ACMR 2>/d
 CPP_SOURCE_FILES = $(shell find src tests -type f \( -false $(patsubst %,-o -name '*.%',$(SRC_EXTS)) \) 2>/dev/null)
 CMAKE_INSTALL_CONFIG := $(if $(filter debug-% %-debug %-coverage %-asan %-tsan,$(PRESET)),Debug,Release)
 
-.PHONY: help format format-staged lint lint-staged configure build test asan tsan coverage clean \
+CONAN_PROFILE ?= $(if $(findstring msvc,$(PRESET)),./conanprofiles/msvc,\
+                 $(if $(findstring clang22-libcxx,$(PRESET)),./conanprofiles/clang22-libcxx,\
+                 $(if $(findstring clang,$(PRESET)),./conanprofiles/clang22-libstdcxx,\
+                 ./conanprofiles/gcc-15)))
+
+CONAN_TOOLCHAIN := build/$(PRESET)/conan_toolchain.cmake
+
+.PHONY: help format format-staged lint deps configure build test asan tsan coverage clean \
         pr-fast weekly-deep release debug release-gcc debug-clang debug-clang-libcxx \
         debug-msvc release-clang release-clang-libcxx release-msvc all ci-fast ci-deep ci-coverage build-release
 
 help:
 	@echo "gitsync CI contract (default PRESET=$(PRESET))"
 	@echo "  make lint                    Format and static-analysis checks"
-	@echo "  make build PRESET=<name>    Configure, build, and install"
-	@echo "  make test PRESET=<name>     Run the CTest suite"
-	@echo "  make asan | make tsan       Sanitizer build and tests"
-	@echo "  make coverage               Generate coverage.xml and htmlcov/"
-	@echo "  make pr-fast                Run lint, build, and tests"
-	@echo "  make weekly-deep            Run sanitizers and coverage"
+	@echo "  make deps PRESET=<name>      Install Conan dependencies for preset"
+	@echo "  make build PRESET=<name>     Configure, build, and install"
+	@echo "  make test PRESET=<name>      Run the CTest suite"
+	@echo "  make asan | make tsan        Sanitizer build and tests"
+	@echo "  make coverage                Generate coverage.xml and htmlcov/"
+	@echo "  make pr-fast                 Run lint, build, and tests"
+	@echo "  make weekly-deep             Run sanitizers and coverage"
 
-configure:
+$(CONAN_TOOLCHAIN): conanfile.txt $(CONAN_PROFILE)
+	uvx conan install . \
+		-pr=$(CONAN_PROFILE) \
+		-s build_type=$(CMAKE_INSTALL_CONFIG) \
+		--output-folder=build/$(PRESET) \
+		--build=missing
+
+deps: $(CONAN_TOOLCHAIN)
+
+configure: $(CONAN_TOOLCHAIN)
 	cmake --preset $(PRESET)
 
 build: configure
@@ -63,7 +80,7 @@ lint:
 		exit 1; \
 	fi; \
 	if [ ! -f "build/$(LINT_PRESET)/compile_commands.json" ]; then \
-		cmake --preset $(LINT_PRESET); \
+		$(MAKE) configure PRESET=$(LINT_PRESET); \
 	fi; \
 	if [ -n "$(CPP_FILES)" ]; then \
 		$(CLANG_FORMAT) --dry-run --Werror $(CPP_FILES); \
