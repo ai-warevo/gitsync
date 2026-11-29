@@ -234,12 +234,10 @@ TEST_CASE("FilterMatcher: empty include matches all", "[filter]") {
 }
 
 TEST_CASE("JsonOutput: make_success creates success output", "[json_output]") {
-    std::vector<SyncRemoteResult> results{
-        {.remote_name = "origin",
-         .branches_pushed = {"main", "dev"},
-         .errors = {},
-         .success = true}
-    };
+    std::vector<SyncRemoteResult> results{{.remote_name = "origin",
+                                           .branches_pushed = {"main", "dev"},
+                                           .errors = {},
+                                           .success = true}};
     auto output = JsonOutput::make_success(false, results, 1.5);
 
     REQUIRE(output.status == "success");
@@ -253,12 +251,10 @@ TEST_CASE("JsonOutput: make_success creates success output", "[json_output]") {
 }
 
 TEST_CASE("JsonOutput: make_partial creates partial output", "[json_output]") {
-    std::vector<SyncRemoteResult> results{
-        {.remote_name = "origin",
-         .branches_pushed = {"main"},
-         .errors = {"Network error"},
-         .success = false}
-    };
+    std::vector<SyncRemoteResult> results{{.remote_name = "origin",
+                                           .branches_pushed = {"main"},
+                                           .errors = {"Network error"},
+                                           .success = false}};
     auto output = JsonOutput::make_partial(true, results, 2.0);
 
     REQUIRE(output.status == "partial");
@@ -285,12 +281,10 @@ TEST_CASE("JsonOutput: make_error creates error output", "[json_output]") {
 }
 
 TEST_CASE("JsonOutput: to_json serializes all fields", "[json_output]") {
-    SyncRemoteResult result{
-        .remote_name = "origin",
-        .branches_pushed = {"feature/x", "bug/y"},
-        .errors = {"push failed"},
-        .success = false
-    };
+    SyncRemoteResult result{.remote_name = "origin",
+                            .branches_pushed = {"feature/x", "bug/y"},
+                            .errors = {"push failed"},
+                            .success = false};
     auto output = JsonOutput::make_success(false, {result}, 1.23);
     auto j = output.to_json();
 
@@ -362,18 +356,11 @@ TEST_CASE("JsonOutput: to_json with multiple warnings and errors", "[json_output
     JsonOutput output;
     output.status = "partial";
     output.exit_code = 2;
-    output.warnings = {
-        "warning 1",
-        "warning 2"
-    };
-    output.errors = {
-        "error 1",
-        "error 2",
-        "error 3"
-    };
+    output.warnings = {"warning 1", "warning 2"};
+    output.errors = {"error 1", "error 2", "error 3"};
 
     auto j = output.to_json();
-    
+
     REQUIRE(j["warnings"].size() == 2);
     REQUIRE(j["errors"].size() == 3);
     REQUIRE(j["warnings"][0] == "warning 1");
