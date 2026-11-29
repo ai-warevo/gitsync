@@ -4,10 +4,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
 
+#include "aw/gitsync/config_parser_common.hpp"
 #include "aw/gitsync/config_reader.hpp"
+#include "aw/gitsync/config_schema.hpp"
 #include "aw/gitsync/config_settings.hpp"
 #include "aw/gitsync/filter_matcher.hpp"
 #include "aw/gitsync/git_sync_service.hpp"
+#include "aw/gitsync/json_output.hpp"
 #include "aw/gitsync/known_hosts_service.hpp"
 
 using namespace aw::gitsync;
@@ -229,4 +232,136 @@ TEST_CASE("FilterMatcher: empty include matches all", "[filter]") {
 
     REQUIRE(FilterMatcher::passes_filters("develop", include, exclude));
     REQUIRE_FALSE(FilterMatcher::passes_filters("main", include, exclude));
+}
+
+TEST_CASE("JsonOutput: make_success creates success output", "[json_output]") {
+    std::vector<SyncRemoteResult> results{
+        {.remote_name = "origin", .branches_pushed = {"main", "dev"}, .errors = {}, .success = true}};
+    auto output = JsonOutput::make_success(false, results, 1.5);
+
+    REQUIRE(output.status == "success");
+    REQUIRE(output.exit_code == 0);
+    REQUIRE(output.dry_run == false);
+    REQUIRE_FALSE(output.timestamp.empty());
+    REQUIRE(output.duration == "1.50s");
+    REQUIRE(output.synced_remotes.size() == 1);
+    REQUIRE(output.warnings.empty());
+    REQUIRE(output.errors.empty());
+}
+
+TEST_CASE("JsonOutput: make_partial creates partial output", "[json_output]") {
+    std::vector<SyncRemoteResult> results{
+        {.remote_name = "origin", .branches_pushed = {"main"}, .errors = {"Network error"}, .success = false}};
+    auto output = JsonOutput::make_partial(true, results, 2.0);
+
+    REQUIRE(output.status == "partial");
+    REQUIRE(output.exit_code == 2);
+    REQUIRE(output.dry_run == true);
+    REQUIRE_FALSE(output.timestamp.empty());
+    REQUIRE(output.duration == "2.00s");
+    REQUIRE(output.synced_remotes.size() == 1);
+    REQUIRE(output.warnings.size() == 1);
+    REQUIRE(output.warnings[0] == "Some remotes failed to sync");
+}
+
+TEST_CASE("JsonOutput: make_error creates error output", "[json_output]") {
+    auto output = JsonOutput::make_error("Config file not found", 0.1);
+
+    REQUIRE(output.status == "error");
+    REQUIRE(output.exit_code == 1);
+    REQUIRE_FALSE(output.timestamp.empty());
+    REQUIRE(output.duration == "0.10s");
+    REQUIRE(output.synced_remotes.empty());
+    REQUIRE(output.warnings.empty());
+    REQUIRE(output.errors.size() == 1);
+    REQUIRE(output.errors[0] == "Config file not found");
+}
+
+TEST_CASE("JsonOutput: to_json serializes all fields", "[json_output]") {
+    SyncRemoteResult result{
+        .remote_name = "origin",
+        .branches_pushed = {"feature/x", "bug/y"},
+        .errors = {"push failed"},
+        .success = false
+    };
+    auto output = JsonOutput::make_success(false, {result}, 1.23);
+    auto j = output.to_json();
+
+    REQUIRE(j["status"] == "success");
+    REQUIRE(j["exit_code"] == 0);
+    REQUIRE(j["dry_run"] == false);
+    REQUIRE(j["synced_remotes"].is_array());
+    REQUIRE(j["synced_remotes"].size() == 1);
+    REQUIRE(j["synced_remotes"][0]["remote"] == "origin");
+    REQUIRE(j["synced_remotes"][0]["branches_pushed"].size() == 2);
+    REQUIRE(j["synced_remotes"][0]["errors"].size() == 1);
+}
+
+TEST_CASE("parse_config_string: finds PascalCase key", "[config_parser_common]") {
+    json j;
+    j["LogLevel"] = "debug";
+
+    ConfigField field{"log_level", "LogLevel", "info"};
+    auto result = parse_config_string(j, field);
+
+    REQUIRE(result.has_value());
+    REQUIRE(result.value() == "debug");
+}
+
+TEST_CASE("parse_config_string: finds snake_case key", "[config_parser_common]") {
+    json j;
+    j["log_level"] = "warn";
+
+    ConfigField field{"log_level", "LogLevel", "info"};
+    auto result = parse_config_string(j, field);
+
+    REQUIRE(result.has_value());
+    REQUIRE(result.value() == "warn");
+}
+
+TEST_CASE("parse_config_string: PascalCase takes precedence", "[config_parser_common]") {
+    json j;
+    j["LogLevel"] = "pascal_value";
+    j["log_level"] = "snake_value";
+
+    ConfigField field{"log_level", "LogLevel", "info"};
+    auto result = parse_config_string(j, field);
+
+    REQUIRE(result.has_value());
+    REQUIRE(result.value() == "pascal_value");
+}
+
+TEST_CASE("parse_config_string: returns nullopt when not found", "[config_parser_common]") {
+    json j;
+    j["other_field"] = "value";
+
+    ConfigField field{"log_level", "LogLevel", "info"};
+    auto result = parse_config_string(j, field);
+
+    REQUIRE_FALSE(result.has_value());
+}
+
+TEST_CASE("parse_config_string: returns nullopt for non-string value", "[config_parser_common]") {
+    json j;
+    j["LogLevel"] = 123; // Not a string
+
+    ConfigField field{"log_level", "LogLevel", "info"};
+    auto result = parse_config_string(j, field);
+
+    REQUIRE_FALSE(result.has_value());
+}
+
+TEST_CASE("JsonOutput: to_json with multiple warnings and errors", "[json_output]") {
+    JsonOutput output;
+    output.status = "partial";
+    output.exit_code = 2;
+    output.warnings = {"warning 1", "warning 2"};
+    output.errors = {"error 1", "error 2", "error 3"};
+    
+    auto j = output.to_json();
+    
+    REQUIRE(j["warnings"].size() == 2);
+    REQUIRE(j["errors"].size() == 3);
+    REQUIRE(j["warnings"][0] == "warning 1");
+    REQUIRE(j["errors"][2] == "error 3");
 }

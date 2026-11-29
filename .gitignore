@@ -23,6 +23,8 @@ compile_commands.json
 coverage.info
 coverage.svg
 lcov.info
+coverage.xml
+htmlcov
 
 # IDE
 .vscode/
