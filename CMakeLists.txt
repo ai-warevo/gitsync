@@ -84,6 +84,13 @@ aw_add_executable(TARGET gitsync SOURCES src/main.cpp ${GITSYNC_WIN_RESOURCES}
 
 target_compile_definitions(gitsync PRIVATE GITSYNC_VERSION="${PROJECT_VERSION}")
 
+# Determine build preset from CMake preset name
+# PRESET env var is set by Makefile (e.g., gcc-15-debug, msvc-release)
+if(DEFINED ENV{PRESET})
+    set(GITSYNC_BUILD_PRESET "$ENV{PRESET}")
+    target_compile_definitions(gitsync PRIVATE GITSYNC_BUILD_PRESET="${GITSYNC_BUILD_PRESET}")
+endif()
+
 install(TARGETS gitsync RUNTIME DESTINATION .)
 
 # Windows code signing (Release only)

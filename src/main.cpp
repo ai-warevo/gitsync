@@ -104,11 +104,11 @@ void check_for_update(const ConfigSettings& config) {
     std::cout << "gitsync v" << GITSYNC_VERSION << '\n';
     std::cout << "Checking for updates...\n";
 
-    std::string asset_name;
+    /* Get build preset to match release binary */
+    std::string preset = get_build_preset();
+    std::string asset_name = std::format("gitsync-v{}-{}", "{version}", preset);
 #ifdef _WIN32
-    asset_name = "gitsync.exe";
-#else
-    asset_name = "gitsync";
+    asset_name += ".exe";
 #endif
 
     /* Fetch release info from configured URL (defaults to GitHub main branch VERSION file) */

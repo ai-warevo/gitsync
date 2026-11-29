@@ -21,6 +21,10 @@ int compare_versions(std::string_view v1, std::string_view v2);
 /** Get platform-specific update file name (gitsync-update or gitsync-update.exe). */
 std::string get_update_file_name();
 
+/** Get build preset string (e.g., "gcc-15-release", "msvc-debug").
+    Used to download matching binary during self-update. */
+std::string get_build_preset();
+
 } // namespace aw::gitsync
 
 #endif // AW_GITSYNC_UTILS_HPP

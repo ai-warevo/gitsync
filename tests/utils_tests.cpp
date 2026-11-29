@@ -71,3 +71,15 @@ TEST_CASE("get_update_file_name returns platform-specific name", "[utils]") {
     REQUIRE(name == "gitsync-update");
 #endif
 }
+
+TEST_CASE("get_build_preset returns compile-time or fallback preset", "[utils]") {
+    std::string preset = get_build_preset();
+
+#ifdef GITSYNC_BUILD_PRESET
+    REQUIRE(preset == GITSYNC_BUILD_PRESET);
+#else
+    /* Fallback must be non-empty and end with -debug or -release */
+    REQUIRE_FALSE(preset.empty());
+    REQUIRE((preset.ends_with("-debug") || preset.ends_with("-release")));
+#endif
+}
