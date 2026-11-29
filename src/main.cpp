@@ -175,9 +175,7 @@ void check_for_update(const ConfigSettings& config) {
                              GITSYNC_VERSION);
 
     /* Construct download URL from config template */
-    const std::string preset = get_build_preset();
-    const std::string asset_name =
-        std::format("gitsync-v{}-{}{}", latest, preset, get_executable_suffix());
+    const std::string asset_name = get_release_asset_name(latest, get_build_preset());
     std::string asset_url = config.release_download_url_template;
 
     /* Replace {version} and {filename} placeholders */

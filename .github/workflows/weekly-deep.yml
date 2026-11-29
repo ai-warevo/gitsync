@@ -1,5 +1,5 @@
 # Weekly deep CI — sanitizer matrix and coverage report.
-name: Weekly Deep
+name: weekly-deep
 
 on:
   schedule:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
@@ -26,7 +26,7 @@ jobs:
     uses: ai-warevo/.github/.github/workflows/reusable__common__coverage_cpp23.yml@main
     with:
       coverage_cmd: make coverage
-      min_coverage: 0
+      min_coverage: 42
       deploy_pages: false
       deploy_badge: false
       working_directory: .

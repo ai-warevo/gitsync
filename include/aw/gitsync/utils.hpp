@@ -28,6 +28,9 @@ std::string get_update_file_name();
     Used to download matching binary during self-update. */
 std::string get_build_preset();
 
+/** Build the release asset filename for a version and build preset. */
+std::string get_release_asset_name(std::string_view version, std::string_view preset);
+
 } // namespace aw::gitsync
 
 #endif // AW_GITSYNC_UTILS_HPP

@@ -133,25 +133,29 @@ std::string get_update_file_name() {
     return std::string(UPDATE_FILE_BASE) + get_executable_suffix();
 }
 
+std::string get_release_asset_name(std::string_view version, std::string_view preset) {
+    return std::format("gitsync-v{}-{}{}", version, preset, get_executable_suffix());
+}
+
 std::string get_build_preset() {
     /* Build preset embedded at compile time by CMake */
 #ifdef GITSYNC_BUILD_PRESET
     return GITSYNC_BUILD_PRESET;
 #else
     /* Fallback if preset not set at compile time */
-    #ifdef _WIN32
-        #ifdef NDEBUG
-            return "msvc-release";
-        #else
-            return "msvc-debug";
-        #endif
-    #else
-        #ifdef NDEBUG
-            return "gcc-15-release";
-        #else
-            return "gcc-15-debug";
-        #endif
-    #endif
+#ifdef _WIN32
+#ifdef NDEBUG
+    return "msvc-release";
+#else
+    return "msvc-debug";
+#endif
+#else
+#ifdef NDEBUG
+    return "gcc-15-release";
+#else
+    return "gcc-15-debug";
+#endif
+#endif
 #endif
 }
 

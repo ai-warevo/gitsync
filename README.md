@@ -5,6 +5,7 @@
 [![Coverage](https://raw.githubusercontent.com/ai-warevo/gitsync/badges/coverage.svg)](https://github.com/ai-warevo/gitsync)
 <br />
 [![PR Build](https://github.com/ai-warevo/gitsync/actions/workflows/pr-build.yml/badge.svg)](https://github.com/ai-warevo/gitsync/actions/workflows/pr-build.yml)
+[![Main CI](https://github.com/ai-warevo/gitsync/actions/workflows/on_push__main.yml/badge.svg)](https://github.com/ai-warevo/gitsync/actions/workflows/on_push__main.yml)
 [![Weekly Deep](https://github.com/ai-warevo/gitsync/actions/workflows/weekly-deep.yml/badge.svg)](https://github.com/ai-warevo/gitsync/actions/workflows/weekly-deep.yml)
 [![Release](https://github.com/ai-warevo/gitsync/actions/workflows/release.yml/badge.svg)](https://github.com/ai-warevo/gitsync/actions/workflows/release.yml)
 
@@ -154,19 +155,14 @@ All dependencies are fetched via CMake `FetchContent`.
 
 ### CI/CD
 
-- **PR checks**: Fast lint, build, and tests via `reusable-pr-fast.yml`
-- **Weekly deep**: Sanitizers and integration tests via `reusable-weekly-deep.yml`
-- **Coverage**: Badge generation on main branch push
-- **Release**: Tag `vX.Y.Z` triggers multi-platform builds (Linux + Windows) and GitHub Release creation
+- **PR checks**: C++23 matrix lint, build, tests, and coverage via shared `ai-warevo/.github` workflows
+- **Main branch**: Build, tests, and coverage badge/Pages deployment after pushes to `main`
+- **Weekly deep**: GCC 15 ASan/TSan and coverage checks
+- **Release**: Manual version resolution, multi-platform builds (Linux + Windows), sanitizer gate, and GitHub Release creation
 
 ### Releases
 
-Tag a version and push to trigger release workflow:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+Run the release workflow from GitHub Actions. Leave the version override empty to resolve the next version from `VERSION`, or provide an explicit `X.Y.Z` value. The workflow updates `VERSION`/`CHANGELOG.md`, creates the `vX.Y.Z` tag, and publishes the release.
 
 Release artifacts:
 - `gitsync` (Linux binary)

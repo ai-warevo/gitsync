@@ -57,9 +57,10 @@ format-staged:
 	@if [ -n "$(STAGED_CPP_FILES)" ]; then $(CLANG_FORMAT) -i $(STAGED_CPP_FILES); git add $(STAGED_CPP_FILES); else echo "No staged C/C++ files to format"; fi
 
 lint:
-	@if ! command -v $(CLANG_FORMAT) >/dev/null 2>&1 || ! command -v $(CLANG_TIDY) >/dev/null 2>&1; then \
-		echo "SKIP: lint tools not found"; \
-		exit 0; \
+	@set -e; \
+	if ! command -v $(CLANG_FORMAT) >/dev/null 2>&1 || ! command -v $(CLANG_TIDY) >/dev/null 2>&1; then \
+		echo "ERROR: lint tools not found" >&2; \
+		exit 1; \
 	fi; \
 	if [ ! -f "build/$(LINT_PRESET)/compile_commands.json" ]; then \
 		cmake --preset $(LINT_PRESET); \
