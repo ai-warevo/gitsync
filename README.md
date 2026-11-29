@@ -28,40 +28,50 @@ A modern C++23 utility for synchronizing Git repositories across multiple remote
 
 ```bash
 # Configure and build
-cmake --preset clang18-libcxx
-cmake --build --preset clang18-libcxx
+cmake --preset gcc-15-debug
+cmake --build --preset gcc-15-debug
 
 # Run tests
-ctest --preset clang18-libcxx --output-on-failure
+ctest --preset gcc-15-debug --output-on-failure
 
 # Build release binary
-make build-release
-# Output: dist/gitsync
+cmake --build --preset gcc-15-release
 ```
+
+Available presets: `gcc-15-debug`, `gcc-15-release`, `gcc-15-asan`, `gcc-15-tsan`, `gcc-15-coverage`, `clang18-libcxx-debug`, `clang18-libcxx-release`, `msvc-debug`, `msvc-release`
 
 ### Makefile Targets
 
 ```bash
-make build       # Configure and build with current preset
-make test        # Run all tests
-make lint        # Run clang-format and clang-tidy checks
-make clean       # Remove build artifacts
+make build PRESET=<name>  # Configure, build, and install
+make test PRESET=<name>   # Run all tests
+make lint                 # Run clang-format and clang-tidy checks
+make clean                # Remove build artifacts
+
+# Sanitizer testing
+make asan                 # AddressSanitizer build and tests
+make tsan                 # ThreadSanitizer build and tests
+make coverage             # Generate coverage.xml and htmlcov/
 
 # CI targets
-make ci-fast     # Fast PR checks: lint + build + tests
-make ci-deep     # Deep checks: sanitizers + integration tests
-make ci-coverage # Generate coverage report and badge
-make build-release # Build optimized release artifacts
+make pr-fast              # Fast PR checks: lint + build + tests
+make weekly-deep          # Deep checks: ASan, TSan, coverage
 ```
 
 ## Usage
 
 ```bash
-# Run sync (reads config from .gitsync/config.json)
+# Run sync (reads config from .gitsync/config.json or config.yaml)
 gitsync
+
+# Use custom config file
+gitsync --config /path/to/config.yaml
 
 # Skip SSH known_hosts warm-up
 gitsync --skip-host
+
+# Filter branches (sync only matching branches)
+gitsync --filter "feature/*" --filter "hotfix/*"
 
 # Show version
 gitsync --version
@@ -69,13 +79,23 @@ gitsync --version
 # Show help
 gitsync --help
 
-# Check for updates
+# Check for and apply updates
 gitsync --update
+
+# Output results as JSON
+gitsync --json
 ```
 
 ## Configuration
 
-See [docs/README.md](docs/README.md) for detailed configuration documentation.
+Configuration can be provided in JSON or YAML format. See [docs/README.md](docs/README.md) for detailed configuration documentation.
+
+### File Format Support
+
+- `config.json` — JSON format (nlohmann/json)
+- `config.yaml` — YAML format (optional, with YAML parser)
+
+Auto-detection based on file extension; use `--config` to specify a custom path.
 
 ### Quick Start
 
@@ -116,42 +136,105 @@ GITSYNC_CONFIG_PATH=/path/to/custom/config.json gitsync
 | `RemoteBranchTemplate` | string | `"%owner%/%reponame%/%branchname%"` | Branch naming template |
 | `RemoteUrls` | object | `{}` | Target mirror URLs (name → URL mapping) |
 | `SshKeyTypes` | string | `""` | Comma-separated SSH key types for `ssh-keyscan` (e.g., `"ed25519,rsa"`) |
+| `BranchFilters` | array | `[]` | Branch patterns to include (glob patterns, empty = all) |
+| `JsonOutput` | bool | `false` | Output sync results as JSON |
 
 ## Development
+
+### Building Locally
+
+**Linux (default: GCC 15 Debug):**
+```bash
+cmake --preset gcc-15-debug
+cmake --build --preset gcc-15-debug
+ctest --preset gcc-15-debug --output-on-failure
+```
+
+**macOS/Linux (Clang 18 with libc++):**
+```bash
+cmake --preset clang18-libcxx-debug
+cmake --build --preset clang18-libcxx-debug
+```
+
+**Windows (MSVC):**
+```bash
+cmake --preset msvc-debug
+cmake --build --preset msvc-debug
+ctest --preset msvc-debug
+```
+
+**Release builds:**
+```bash
+cmake --preset gcc-15-release
+cmake --build --preset gcc-15-release
+```
+
+### Testing
+
+```bash
+# Run all tests
+ctest --preset gcc-15-debug --output-on-failure
+
+# Run with AddressSanitizer
+ctest --preset gcc-15-asan --output-on-failure
+
+# Run with ThreadSanitizer (slower)
+ctest --preset gcc-15-tsan --output-on-failure
+
+# Generate coverage report
+make coverage
+# Output: coverage.xml, htmlcov/index.html
+```
+
+### Linting and Code Style
+
+```bash
+# Check code style and static analysis
+make lint
+
+# Auto-format staged files
+make format-staged
+
+# Format all C++ files
+make format
+```
 
 ### Project Structure
 
 ```
 gitsync/
-├── CMakeLists.txt          # CMake configuration
-├── CMakePresets.json       # Build presets (clang18-libcxx, release, msvc)
-├── Makefile                # CI contract targets
-├── include/aw/gitsync/     # Public headers
-│   ├── config_settings.hpp
-│   ├── config_reader.hpp
-│   ├── process_runner.hpp
-│   ├── known_hosts_service.hpp
-│   └── git_sync_service.hpp
-├── src/                    # Implementation
-│   ├── main.cpp
-│   ├── config_settings.cpp
-│   ├── config_reader.cpp
-│   ├── process_runner.cpp
-│   ├── known_hosts_service.cpp
-│   └── git_sync_service.cpp
-├── tests/                  # Catch2 tests
-│   └── gitsync_tests.cpp
-├── .rust-archive/          # Original Rust implementation (reference)
-└── docs/                   # Documentation
+├── CMakeLists.txt              # CMake configuration
+├── CMakePresets.json           # Build presets (gcc-15, clang18, msvc)
+├── Makefile                    # CI contract targets
+├── include/aw/gitsync/         # Public headers
+│   ├── cli_args.hpp            # CLI argument parsing
+│   ├── config_*.hpp            # Config parser interfaces and implementations
+│   ├── config_schema.hpp       # Configuration schema definition
+│   ├── config_settings.hpp     # Settings storage
+│   ├── filter_matcher.hpp      # Branch filter matching
+│   ├── git_sync_service.hpp    # Core sync logic
+│   ├── json_output.hpp         # JSON output formatting
+│   ├── known_hosts_service.hpp # SSH known_hosts management
+│   ├── process_runner.hpp      # Process execution wrapper
+│   ├── self_update.hpp         # Self-update mechanism
+│   └── utils.hpp               # Utility functions
+├── src/                        # Implementation (.cpp files)
+├── tests/                      # Catch2 tests
+│   ├── gitsync_tests.cpp       # Main test suite
+│   └── utils_tests.cpp         # Utility function tests
+├── .rust-archive/              # Original Rust implementation (reference)
+├── docs/                       # Detailed documentation
+└── cmake/                      # CMake modules
 ```
 
 ### Dependencies
 
-- [nlohmann/json](https://github.com/nlohmann/json) v3.11.3 - JSON parsing
-- [spdlog](https://github.com/gabime/spdlog) v1.14.1 - Logging
-- [Catch2](https://github.com/catchorg/Catch2) v3.7.1 - Testing
+- [nlohmann/json](https://github.com/nlohmann/json) v3.11.3 — JSON parsing
+- [spdlog](https://github.com/gabime/spdlog) v1.14.1 — Logging
+- [Catch2](https://github.com/catchorg/Catch2) v3.7.1 — Unit testing
+- [yaml-cpp](https://github.com/jbeder/yaml-cpp) — YAML parsing (optional)
 
-All dependencies are fetched via CMake `FetchContent`.
+All dependencies are managed via CMake `FetchContent`; no manual installation required.
 
 ### CI/CD
 
