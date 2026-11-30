@@ -12,8 +12,10 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "toolchainFile": "${sourceDir}/cmake/conan_toolchain_wrapper.cmake",
+      "environment": {
+        "CONAN_TOOLCHAIN_PATH": "${sourceDir}/build/${presetName}/conan_toolchain.cmake"
+      },
       "cacheVariables": {
-        "CONAN_TOOLCHAIN_FILE": "${sourceDir}/build/${presetName}/conan_toolchain.cmake",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "GITSYNC_BUILD_TESTS": "ON",
         "GITSYNC_WARNINGS_AS_ERRORS": "ON"
