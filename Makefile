@@ -37,7 +37,7 @@ CPP_SOURCE_FILES = $(shell find src tests -type f \( -false $(patsubst %,-o -nam
 CMAKE_INSTALL_CONFIG := $(if $(filter %-debug %-coverage %-asan %-tsan,$(PRESET)),Debug,Release)
 
 # ── Conan ──
-CONAN_CMD ?= $(shell command -v conan 2>/dev/null || where conan 2>nul || echo conan)
+CONAN_CMD ?= conan
 CONAN_PROFILE = $(strip $(if $(findstring msvc,$(PRESET)),./conanprofiles/msvc,\
                 $(if $(findstring clang22-libcxx,$(PRESET)),./conanprofiles/clang-22-libcxx,\
                 $(if $(findstring clang22-libstdcxx,$(PRESET)),./conanprofiles/clang-22-libstdcxx,\
