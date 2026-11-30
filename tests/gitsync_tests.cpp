@@ -65,3 +65,24 @@ TEST_CASE("CLI parsing basic options", "[cli]") {
     REQUIRE(args.size() == 2);
     REQUIRE(args[1] == "--help");
 }
+
+TEST_CASE("GitSync URL parsing - SSH format", "[git_sync]") {
+    std::string ssh_url = "git@github.com:ai-warevo/gitsync.git";
+    std::string result = aw::gitsync::GitSyncService::build_remote_branch(
+        "%reponame%/%branchname%", ssh_url, "main");
+    REQUIRE(result == "gitsync/main");
+}
+
+TEST_CASE("GitSync URL parsing - HTTPS format", "[git_sync]") {
+    std::string https_url = "https://github.com/ai-warevo/gitsync.git";
+    std::string result = aw::gitsync::GitSyncService::build_remote_branch(
+        "%owner%/%reponame%/%branchname%", https_url, "feature");
+    REQUIRE(result == "ai-warevo/gitsync/feature");
+}
+
+TEST_CASE("GitSync URL parsing - with owner template", "[git_sync]") {
+    std::string ssh_url = "git@gitlab.com:loktionov129/gitsynced-ai-warevo.git";
+    std::string result = aw::gitsync::GitSyncService::build_remote_branch(
+        "%owner%/%reponame%/%branchname%", ssh_url, "develop");
+    REQUIRE(result == "loktionov129/gitsynced-ai-warevo/develop");
+}

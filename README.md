@@ -20,25 +20,26 @@ A modern C++23 utility for synchronizing Git repositories across multiple remote
 
 ## Requirements
 
-- C++23 compiler with named module support
+- C++23 compiler with named module support and `import std;`
   - GCC 15+ (with `-fmodules-ts`)
   - Clang 22+ (with libc++ or libstdc++)
   - MSVC 2026 (with `/std:c++latest`)
-- CMake 4.1.2+ (required for C++23 `import std;` support)
+- CMake 4.5+ (required for `import std;` support with proper UUID)
+- Conan 2.x (for dependency management)
 - Git
+- Ninja (optional but recommended for faster builds)
 
 ## Building
 
 ```bash
-# Configure and build
-cmake --preset gcc-15-debug
-cmake --build --preset gcc-15-debug
+# Install dependencies (Conan)
+make deps PRESET=gcc-15-debug
+
+# Configure, build, and install
+make build PRESET=gcc-15-debug
 
 # Run tests
-ctest --preset gcc-15-debug --output-on-failure
-
-# Build release binary
-cmake --build --preset gcc-15-release
+make test PRESET=gcc-15-debug
 ```
 
 Available presets: `gcc-15-debug`, `gcc-15-release`, `gcc-15-asan`, `gcc-15-tsan`, `gcc-15-coverage`, `clang22-libcxx-debug`, `clang22-libcxx-release`, `clang22-libstdcxx-debug`, `clang22-libstdcxx-release`, `msvc-debug`, `msvc-release`
@@ -46,7 +47,7 @@ Available presets: `gcc-15-debug`, `gcc-15-release`, `gcc-15-asan`, `gcc-15-tsan
 ### Makefile Targets
 
 ```bash
-make build PRESET=<name>  # Configure, build, and install
+make build PRESET=<name>  # Install deps, configure, build, and install
 make test PRESET=<name>   # Run all tests
 make lint                 # Run clang-format and clang-tidy checks
 make clean                # Remove build artifacts
@@ -206,57 +207,63 @@ make format
 
 ```
 gitsync/
-├── CMakeLists.txt              # CMake configuration
-├── CMakePresets.json           # Build presets (gcc-15, clang18, msvc)
-├── Makefile                    # CI contract targets
-├── include/aw/gitsync/         # Public headers
-│   ├── cli_args.hpp            # CLI argument parsing
-│   ├── config_*.hpp            # Config parser interfaces and implementations
-│   ├── config_schema.hpp       # Configuration schema definition
-│   ├── config_settings.hpp     # Settings storage
-│   ├── filter_matcher.hpp      # Branch filter matching
-│   ├── git_sync_service.hpp    # Core sync logic
-│   ├── json_output.hpp         # JSON output formatting
-│   ├── known_hosts_service.hpp # SSH known_hosts management
-│   ├── process_runner.hpp      # Process execution wrapper
-│   ├── self_update.hpp         # Self-update mechanism
-│   └── utils.hpp               # Utility functions
+├── CMakeLists.txt              # CMake configuration with import std; support
+├── CMakePresets.json           # Build presets (gcc-15, clang22, msvc)
+├── Makefile                    # CI contract targets + Conan integration
+├── VERSION                     # Project version (auto-read by CMake)
+├── conanfile.txt               # Conan dependencies
+├── conanprofiles/              # Conan profiles per compiler/OS
+├── include/aw/gitsync/         # C++23 module interface (.ixx files)
+│   ├── config.ixx              # Configuration parsing
+│   ├── cli.ixx                 # CLI argument parsing
+│   ├── config_reader.ixx       # Config file reader
+│   ├── process.ixx             # Process execution wrapper
+│   ├── git_sync.ixx            # Core sync logic
+│   ├── filter.ixx              # Branch filter matching
+│   ├── known_hosts.ixx         # SSH known_hosts management
+│   ├── utils.ixx               # Utility functions
+│   ├── json_output.ixx         # JSON output formatting
+│   └── self_update.ixx         # Self-update mechanism
 ├── src/                        # Implementation (.cpp files)
-├── tests/                      # Catch2 tests
-│   ├── gitsync_tests.cpp       # Main test suite
-│   └── utils_tests.cpp         # Utility function tests
+├── tests/                      # Catch2 unit tests
 ├── .rust-archive/              # Original Rust implementation (reference)
 ├── docs/                       # Detailed documentation
-└── cmake/                      # CMake modules
+├── cmake/                      # CMake modules and Windows resources
+│   ├── gitsync.rc.in           # Windows version resource template
+│   └── Windows/                # Windows-specific CMake modules
+├── product.ico                 # Application icon (Windows)
+└── docker/                     # (removed - use template_cpp images)
 ```
 
 ### Dependencies
 
 - [nlohmann/json](https://github.com/nlohmann/json) v3.11.3 — JSON parsing
 - [spdlog](https://github.com/gabime/spdlog) v1.14.1 — Logging
-- [Catch2](https://github.com/catchorg/Catch2) v3.7.1 — Unit testing
-- [yaml-cpp](https://github.com/jbeder/yaml-cpp) — YAML parsing (optional)
+- [fmt](https://github.com/fmtlib/fmt) v10.2.1 — String formatting
+- [Catch2](https://github.com/catchorg/Catch2) v3.5.0 — Unit testing
 
-All dependencies are managed via CMake `FetchContent`; no manual installation required.
+All dependencies are managed via Conan; no manual installation required.
 
 ### CI/CD
 
-- **PR checks**: C++23 matrix lint, build, tests, and coverage via shared `ai-warevo/.github` workflows
-- **Main branch**: Build, tests, and coverage badge/Pages deployment after pushes to `main`
-- **Weekly deep**: GCC 15 ASan/TSan and coverage checks
-- **Release**: Manual version resolution, multi-platform builds (Linux + Windows), sanitizer gate, and GitHub Release creation
+- **PR checks**: C++23 matrix (GCC 15, Clang 22, MSVC) with lint, build, tests via shared workflows
+- **Main branch**: Build, tests, and coverage badge/Pages deployment
+- **Weekly deep**: GCC 15 ASan/TSan sanitizer checks and coverage reports (Ubuntu 26.04)
+- **Release**: Manual version resolution, multi-platform builds (Linux + Windows), sanitizer gate, Windows code signing, and GitHub Release creation
 
 ### Releases
 
-Run the release workflow from GitHub Actions. Leave the version override empty to resolve the next version from `VERSION`, or provide an explicit `X.Y.Z` value. The workflow updates `VERSION`/`CHANGELOG.md`, creates the `vX.Y.Z` tag, and publishes the release.
+Run the release workflow from GitHub Actions. Leave the version override empty to auto-resolve the next version from `VERSION`, or provide an explicit `X.Y.Z` value. The workflow:
+1. Updates `VERSION` and `CHANGELOG.md`
+2. Creates and signs Windows binary (if certificate available)
+3. Generates SHA256 checksums
+4. Creates the `vX.Y.Z` tag and GitHub Release
+5. Uploads all artifacts
 
 Release artifacts:
-- `gitsync` (Linux binary)
-- `gitsync.exe` (Windows binary)
-
-## Migration from Rust
-
-This is a C++23 rewrite of the original Rust implementation. The Rust source is preserved in `.rust-archive/` for reference.
+- `gitsync-vX.Y.Z-<preset>` (Linux binary with preset suffix)
+- `gitsync.exe` (Windows binary, optionally code-signed)
+- `SHA256SUMS.txt` (checksums for verification)
 
 ### Key Changes
 

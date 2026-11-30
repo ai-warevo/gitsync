@@ -118,10 +118,12 @@ std::vector<SyncResult> GitSyncService::push_all(const std::string& refspec) {
 void GitSyncService::log_summary(const std::vector<SyncResult>& results) {
     int success = 0, errors = 0;
     for (const auto& r : results) {
-        if (r.success)
+        if (r.success) {
             success++;
-        else
+        } else {
             errors++;
+            spdlog::error("{}: {}", r.remote_name, r.error);
+        }
     }
 
     if (errors > 0) {
@@ -135,16 +137,24 @@ void GitSyncService::log_summary(const std::vector<SyncResult>& results) {
 std::string GitSyncService::build_remote_branch(const std::string& tmpl,
                                                 const std::string& origin_url,
                                                 const std::string& branch_name) {
-    auto colon_pos = origin_url.rfind(':');
-    auto slash_pos = origin_url.rfind('/');
+    /* Detect URL format:
+       SSH:   git@github.com:owner/repo.git  — colon immediately before path, no slashes before it
+       HTTPS: https://github.com/owner/repo.git — scheme:// then host/path */
     std::string repo_part;
 
-    if (colon_pos != std::string::npos && colon_pos > slash_pos) {
-        repo_part = origin_url.substr(colon_pos + 1);
-    } else if (slash_pos != std::string::npos) {
-        repo_part = origin_url.substr(slash_pos + 1);
+    auto scheme_end = origin_url.find("://");
+    if (scheme_end != std::string::npos) {
+        /* HTTPS/HTTP: skip scheme://host, take /owner/repo.git */
+        auto host_end = origin_url.find('/', scheme_end + 3);
+        if (host_end == std::string::npos)
+            throw std::runtime_error("Invalid origin url: " + origin_url);
+        repo_part = origin_url.substr(host_end + 1);
     } else {
-        throw std::runtime_error("Invalid origin url: " + origin_url);
+        /* SSH: git@host:owner/repo.git — take everything after ':' */
+        auto colon_pos = origin_url.find(':');
+        if (colon_pos == std::string::npos)
+            throw std::runtime_error("Invalid origin url: " + origin_url);
+        repo_part = origin_url.substr(colon_pos + 1);
     }
 
     if (repo_part.length() > 4 && repo_part.substr(repo_part.length() - 4) == ".git") {
