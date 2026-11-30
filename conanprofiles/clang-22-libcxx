@@ -9,5 +9,5 @@ compiler.cppstd=23
 
 [conf]
 tools.build:cxxflags=["-stdlib=libc++"]
-tools.build:exelinkflags=["-stdlib=libc++", "-lc++abi"]
-tools.build:sharedlinkflags=["-stdlib=libc++", "-lc++abi"]
+tools.build:exelinkflags=["-stdlib=libc++", "-static-libstdc++", "-lc++abi"]
+tools.build:sharedlinkflags=["-stdlib=libc++", "-static-libstdc++", "-lc++abi"]

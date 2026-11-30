@@ -1,22 +1,19 @@
 module;
 
-#include <string>
-#include <string_view>
-#include <vector>
-
 module aw.gitsync.filter;
+import std;
 
 namespace aw::gitsync {
 
 bool FilterMatcher::glob_match(std::string_view pattern, std::string_view name) {
-    size_t p = 0, n = 0;
+    std::size_t p = 0, n = 0;
 
     while (p < pattern.size() && n < name.size()) {
         if (pattern[p] == '*') {
             if (p + 1 >= pattern.size()) {
                 return true;
             }
-            for (size_t i = n; i <= name.size(); ++i) {
+            for (std::size_t i = n; i <= name.size(); ++i) {
                 if (glob_match(pattern.substr(p + 1), name.substr(i))) {
                     return true;
                 }

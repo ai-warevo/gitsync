@@ -53,3 +53,4 @@ htmlcov
 
 # Rust archive (preserved for reference)
 # .rust-archive/
+CMakeUserPresets.json

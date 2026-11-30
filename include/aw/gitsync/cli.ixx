@@ -1,8 +1,6 @@
 module;
 
-#include <optional>
-#include <string>
-#include <vector>
+import std;
 
 export module aw.gitsync.cli;
 

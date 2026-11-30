@@ -1,14 +1,9 @@
 module;
 
-#include <algorithm>
-#include <cctype>
-#include <stdexcept>
-#include <string>
-#include <vector>
-
 #include <spdlog/spdlog.h>
 
 module aw.gitsync.git_sync;
+import std;
 
 import aw.gitsync.config;
 import aw.gitsync.process;
@@ -168,7 +163,7 @@ std::string GitSyncService::build_remote_branch(const std::string& tmpl,
     }
 
     std::string result = tmpl;
-    size_t pos = 0;
+    std::size_t pos = 0;
     while ((pos = result.find("%owner%", pos)) != std::string::npos) {
         result.replace(pos, 7, owner);
         pos += owner.length();
@@ -214,7 +209,7 @@ std::string GitSyncService::sanitize_branch_name(const std::string& name) {
     }
 
     std::string result;
-    for (size_t i = 0; i < sanitized.size(); ++i) {
+    for (std::size_t i = 0; i < sanitized.size(); ++i) {
         if (i > 0) result += '/';
         result += sanitized[i];
     }

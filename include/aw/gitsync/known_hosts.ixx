@@ -1,8 +1,6 @@
 module;
 
-#include <filesystem>
-#include <string>
-#include <vector>
+import std;
 
 export module aw.gitsync.known_hosts;
 

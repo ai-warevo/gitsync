@@ -1,7 +1,6 @@
 module;
 
-#include <string>
-#include <vector>
+import std;
 
 export module aw.gitsync.git_sync;
 

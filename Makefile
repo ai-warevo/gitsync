@@ -24,15 +24,22 @@ SRC_EXTS      := cpp cxx c
 CPP_FILES        = $(shell find src include tests -type f \( -false $(CPP_FIND_ARGS) \) 2>/dev/null)
 STAGED_CPP_FILES = $(shell git diff --cached --name-only --diff-filter=ACMR 2>/dev/null | grep -E '$(CPP_EXT_REGEX)' || true)
 CPP_SOURCE_FILES = $(shell find src tests -type f \( -false $(patsubst %,-o -name '*.%',$(SRC_EXTS)) \) 2>/dev/null)
-CMAKE_INSTALL_CONFIG := $(if $(filter debug-% %-debug %-coverage %-asan %-tsan,$(PRESET)),Debug,Release)
+CMAKE_INSTALL_CONFIG = $(if $(filter debug-% %-debug %-coverage %-asan %-tsan,$(PRESET)),Debug,Release)
 
-CONAN_CMD ?= $(shell command -v conan 2>/dev/null || echo uvx conan)
-CONAN_PROFILE ?= $(if $(findstring msvc,$(PRESET)),./conanprofiles/msvc,\
-                 $(if $(findstring clang22-libcxx,$(PRESET)),./conanprofiles/clang22-libcxx,\
-                 $(if $(findstring clang,$(PRESET)),./conanprofiles/clang22-libstdcxx,\
-                 ./conanprofiles/gcc-15)))
+# CONAN_CMD ?= $(shell where conan 2>nul | head -n 1 || cygpath -w "$$(command -v conan 2>/dev/null)" 2>/dev/null || command -v conan 2>/dev/null || echo uvx conan)
+CONAN_CMD ?= conan
+CONAN_PROFILE = $(strip $(if $(findstring msvc,$(PRESET)),./conanprofiles/msvc,\
+                $(if $(findstring clang22-libcxx,$(PRESET)),./conanprofiles/clang-22-libcxx,\
+                $(if $(findstring clang22-libstdcxx,$(PRESET)),./conanprofiles/clang-22-libstdcxx,\
+                $(if $(findstring clang,$(PRESET)),./conanprofiles/clang-22-libstdcxx,\
+                ./conanprofiles/gcc-15)))))
 
-CONAN_TOOLCHAIN := build/$(PRESET)/conan_toolchain.cmake
+
+CONAN_TOOLCHAIN = build/$(PRESET)/conan_toolchain.cmake
+
+# Активация окружения Visual Studio (vcvarsall) через conanbuild.bat для MSVC на Windows
+WIN_ENV_WRAP = $(if $(findstring msvc,$(PRESET)),cmd //c "build\$(PRESET)\conanbuild.bat && ,)
+WIN_ENV_END  = $(if $(findstring msvc,$(PRESET)),",)
 
 .PHONY: help format format-staged lint deps configure build test asan tsan coverage clean \
         pr-fast weekly-deep release debug release-gcc debug-clang debug-clang-libcxx \
@@ -55,18 +62,19 @@ $(CONAN_TOOLCHAIN): conanfile.txt $(CONAN_PROFILE)
 		-s build_type=$(CMAKE_INSTALL_CONFIG) \
 		--output-folder=build/$(PRESET) \
 		--build=missing
+	rm -f CMakeUserPresets.json
 
 deps: $(CONAN_TOOLCHAIN)
 
 configure: $(CONAN_TOOLCHAIN)
-	cmake --preset $(PRESET)
+	$(WIN_ENV_WRAP)cmake --preset $(PRESET)$(WIN_ENV_END)
 
 build: configure
-	cmake --build --preset $(PRESET) --parallel
+	$(WIN_ENV_WRAP)cmake --build --preset $(PRESET) --parallel$(WIN_ENV_END)
 	cmake --install build/$(PRESET) --config $(CMAKE_INSTALL_CONFIG) --prefix dist/$(PRESET)
 
 test:
-	ctest --preset $(PRESET) --output-on-failure
+	$(WIN_ENV_WRAP)ctest --preset $(PRESET) --output-on-failure$(WIN_ENV_END)
 
 format:
 	@if [ -n "$(CPP_FILES)" ]; then $(CLANG_FORMAT) -i $(CPP_FILES); fi
@@ -160,4 +168,4 @@ build-release:
 	$(MAKE) build PRESET=release-gcc
 
 clean:
-	rm -rf build dist $(COVERAGE_HTML) $(COVERAGE_XML)
+	rm -rf build dist $(COVERAGE_HTML) $(COVERAGE_XML) CMakeUserPresets.json

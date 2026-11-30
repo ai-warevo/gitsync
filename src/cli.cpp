@@ -1,13 +1,7 @@
 module;
 
-#include <optional>
-#include <stdexcept>
-#include <string>
-#include <string_view>
-#include <thread>
-#include <vector>
-
 module aw.gitsync.cli;
+import std;
 
 namespace aw::gitsync {
 
@@ -16,7 +10,7 @@ CliArgs parse_cli_args(const std::vector<std::string>& args) {
     int max_jobs = static_cast<int>(std::thread::hardware_concurrency());
     if (max_jobs <= 0) max_jobs = 32;
 
-    for (size_t i = 1; i < args.size(); ++i) {
+    for (std::size_t i = 1; i < args.size(); ++i) {
         const std::string_view arg = args[i];
         if      (arg == "--dry-run"  || arg == "-d")  result.dry_run = true;
         else if (arg == "--verbose"  || arg == "-vv") result.verbose = true;

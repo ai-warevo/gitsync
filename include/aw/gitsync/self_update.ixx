@@ -1,10 +1,6 @@
 module;
 
-#include <filesystem>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <utility>
+import std;
 
 export module aw.gitsync.self_update;
 

@@ -1,15 +1,9 @@
 module;
 
-#include <algorithm>
-#include <charconv>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <vector>
-
 #include <spdlog/spdlog.h>
 
 module aw.gitsync.utils;
+import std;
 
 namespace aw::gitsync {
 
@@ -85,9 +79,9 @@ int compare_versions(std::string_view v1, std::string_view v2) {
         return -2;
     }
 
-    size_t min_size = std::min(parts1->size(), parts2->size());
+    std::size_t min_size = std::min(parts1->size(), parts2->size());
 
-    for (size_t i = 0; i < min_size; ++i) {
+    for (std::size_t i = 0; i < min_size; ++i) {
         if ((*parts1)[i] > (*parts2)[i]) {
             return 1;
         }

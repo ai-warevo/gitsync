@@ -1,16 +1,6 @@
 module;
 
-#include <algorithm>
-#include <array>
 #include <cerrno>
-#include <chrono>
-#include <filesystem>
-#include <fstream>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <thread>
-#include <utility>
 
 #ifdef _WIN32
 #    include <windows.h>
@@ -24,6 +14,7 @@ module;
 #endif
 
 module aw.gitsync.self_update;
+import std;
 
 import aw.gitsync.utils;
 

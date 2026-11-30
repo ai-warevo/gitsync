@@ -1,19 +1,9 @@
 module;
 
-#include <algorithm>
-#include <cctype>
-#include <cstdlib>
-#include <filesystem>
-#include <fstream>
-#include <regex>
-#include <sstream>
-#include <stdexcept>
-#include <string>
-#include <vector>
-
 #include <spdlog/spdlog.h>
 
 module aw.gitsync.known_hosts;
+import std;
 
 import aw.gitsync.config;
 import aw.gitsync.process;
@@ -25,7 +15,7 @@ namespace {
 std::optional<std::string> safe_getenv(const char* name) {
 #ifdef _WIN32
     char* buffer = nullptr;
-    size_t size = 0;
+    std::size_t size = 0;
     if (_dupenv_s(&buffer, &size, name) == 0 && buffer != nullptr) {
         std::string result(buffer);
         free(buffer);
@@ -54,7 +44,7 @@ void KnownHostsService::warm_up_at(const std::filesystem::path& known_hosts_path
         return;
     }
     std::string hosts_str;
-    for (size_t i = 0; i < hosts.size(); ++i) {
+    for (std::size_t i = 0; i < hosts.size(); ++i) {
         if (i > 0) hosts_str += ", ";
         hosts_str += hosts[i];
     }

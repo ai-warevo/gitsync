@@ -1,7 +1,6 @@
 module;
 
-#include <string>
-#include <string_view>
+import std;
 
 export module aw.gitsync.utils;
 

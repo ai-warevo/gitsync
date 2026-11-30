@@ -1,8 +1,3 @@
-#include <chrono>
-#include <cstdlib>
-#include <filesystem>
-#include <string>
-#include <vector>
 
 #ifdef _WIN32
 #    include <windows.h>
@@ -14,6 +9,7 @@
 #include <spdlog/pattern_formatter.h>
 #include <spdlog/details/os.h>
 
+import std;
 import aw.gitsync.cli;
 import aw.gitsync.config;
 import aw.gitsync.config_reader;
@@ -201,7 +197,7 @@ int main(int argc, char** argv) {
             std::string asset_url = config.release_download_url_template;
             
             /* Replace {version} and {filename} */
-            size_t pos = 0;
+            std::size_t pos = 0;
             while ((pos = asset_url.find("{version}", pos)) != std::string::npos) {
                 asset_url.replace(pos, 9, latest);
                 pos += latest.length();

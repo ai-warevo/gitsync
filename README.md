@@ -24,7 +24,7 @@ A modern C++23 utility for synchronizing Git repositories across multiple remote
   - GCC 15+ (with `-fmodules-ts`)
   - Clang 22+ (with libc++ or libstdc++)
   - MSVC 2026 (with `/std:c++latest`)
-- CMake 3.31+
+- CMake 4.1.2+ (required for C++23 `import std;` support)
 - Git
 
 ## Building

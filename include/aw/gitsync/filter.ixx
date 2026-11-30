@@ -1,8 +1,6 @@
 module;
 
-#include <string>
-#include <string_view>
-#include <vector>
+import std;
 
 export module aw.gitsync.filter;
 

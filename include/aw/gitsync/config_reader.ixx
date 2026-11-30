@@ -1,9 +1,6 @@
 module;
 
-#include <filesystem>
-#include <optional>
-#include <string>
-#include <vector>
+import std;
 
 export module aw.gitsync.config_reader;
 

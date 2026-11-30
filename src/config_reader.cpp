@@ -1,17 +1,10 @@
 module;
 
-#include <cstdlib>
-#include <filesystem>
-#include <fstream>
-#include <optional>
-#include <stdexcept>
-#include <string>
-#include <vector>
-
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 
 module aw.gitsync.config_reader;
+import std;
 
 import aw.gitsync.config;
 
@@ -24,7 +17,7 @@ namespace {
 std::optional<std::string> safe_getenv(const char* name) {
 #ifdef _WIN32
     char* buffer = nullptr;
-    size_t size = 0;
+    std::size_t size = 0;
     if (_dupenv_s(&buffer, &size, name) == 0 && buffer != nullptr) {
         std::string result(buffer);
         free(buffer);

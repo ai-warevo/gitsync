@@ -1,11 +1,5 @@
 module;
 
-#include <array>
-#include <cstdlib>
-#include <stdexcept>
-#include <string>
-#include <vector>
-
 #include <spdlog/spdlog.h>
 
 #ifdef _WIN32
@@ -14,6 +8,7 @@ module;
 #endif
 
 module aw.gitsync.process;
+import std;
 
 namespace aw::gitsync {
 
@@ -29,7 +24,7 @@ ProcessOutput ProcessRunner::run(const std::string& command, const std::vector<s
     }
 
     std::string args_str;
-    for (size_t i = 0; i < args.size(); ++i) {
+    for (std::size_t i = 0; i < args.size(); ++i) {
         if (i > 0) args_str += ", ";
         args_str += args[i];
     }

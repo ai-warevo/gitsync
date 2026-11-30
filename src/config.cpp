@@ -1,11 +1,7 @@
 module;
 
-#include <map>
-#include <optional>
-#include <string>
-#include <vector>
-
 module aw.gitsync.config;
+import std;
 
 namespace aw::gitsync {
 
