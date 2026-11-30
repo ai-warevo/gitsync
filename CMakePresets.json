@@ -11,9 +11,9 @@
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "toolchainFile": "${sourceDir}/build/${presetName}/conan_toolchain.cmake",
+      "toolchainFile": "${sourceDir}/cmake/conan_toolchain_wrapper.cmake",
       "cacheVariables": {
-        "CMAKE_EXPERIMENTAL_CXX_IMPORT_STD": "451f2fe2-a8a2-47c3-bc32-94786d8fc91b",
+        "CONAN_TOOLCHAIN_FILE": "${sourceDir}/build/${presetName}/conan_toolchain.cmake",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "GITSYNC_BUILD_TESTS": "ON",
         "GITSYNC_WARNINGS_AS_ERRORS": "ON"
