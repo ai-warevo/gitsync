@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-30
+
+### Breaking
+
+- import std
+- modules
+
+### Changed
+
+- legacy
+
+### Fixed
+
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixes
+- fixers
+
 ## [2.1.4] - 2026-11-29
 
 ### Fixed
