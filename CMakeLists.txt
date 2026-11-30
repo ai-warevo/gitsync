@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 4.1.2)
+
+# This UUID is required for CMake 4.3+. CMake 4.2 and older need a different UUID
+# or use cmake_minimum_required to trigger the right one.
+# UUID for CMake 4.3+:
 set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "451f2fe2-a8a2-47c3-bc32-94786d8fc91b")
+
 project(gitsync VERSION 0.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -47,7 +52,7 @@ target_sources(gitsync_core
 target_compile_features(gitsync_core PUBLIC cxx_std_23)
 set_target_properties(gitsync_core PROPERTIES
     CXX_SCAN_FOR_MODULES ON
-    CXX_MODULE_STD ON
+    # CXX_MODULE_STD ON  # Requires CMake 4.3+ with proper UUID
 )
 target_link_libraries(gitsync_core PUBLIC fmt::fmt spdlog::spdlog nlohmann_json::nlohmann_json)
 
