@@ -7,6 +7,9 @@ compiler.version=22
 compiler.libcxx=libstdc++11
 compiler.cppstd=23
 
+[conf]
+tools.cmake.cmaketoolchain:extra_cmake_args="-DCMAKE_EXPERIMENTAL_CXX_IMPORT_STD=451f2fe2-a8a2-47c3-bc32-94786d8fc91b"
+
 [buildenv]
 CC=clang-22
 CXX=clang++-22

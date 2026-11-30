@@ -11,6 +11,7 @@ compiler.cppstd=23
 tools.build:cxxflags=["-stdlib=libc++"]
 tools.build:exelinkflags=["-stdlib=libc++", "-static-libstdc++", "-lc++abi"]
 tools.build:sharedlinkflags=["-stdlib=libc++", "-static-libstdc++", "-lc++abi"]
+tools.cmake.cmaketoolchain:extra_cmake_args="-DCMAKE_EXPERIMENTAL_CXX_IMPORT_STD=451f2fe2-a8a2-47c3-bc32-94786d8fc91b"
 
 [buildenv]
 CC=clang-22
