@@ -91,7 +91,6 @@ deps: $(CONAN_TOOLCHAIN)
 
 configure: $(CONAN_TOOLCHAIN)
 	rm -f CMakeUserPresets.json
-	CONAN_TOOLCHAIN_PATH=$(abspath build/$(PRESET)/conan_toolchain.cmake) \
 	$(WIN_ENV_WRAP)cmake --preset $(PRESET) -Wno-dev$(WIN_ENV_END)
 
 build: configure
