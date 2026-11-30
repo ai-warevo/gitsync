@@ -1,10 +1,13 @@
+#include <map>
+#include <string>
 #include <filesystem>
 #include <fstream>
 
 #include <catch2/catch_test_macros.hpp>
+#include <nlohmann/json.hpp>
 
-#include "aw/gitsync/self_update.hpp"
-#include "aw/gitsync/utils.hpp"
+import aw.gitsync.utils;
+import aw.gitsync.self_update;
 
 using namespace aw::gitsync;
 
@@ -86,6 +89,7 @@ TEST_CASE("get_build_preset returns compile-time or fallback preset", "[utils]")
     REQUIRE((preset.ends_with("-debug") || preset.ends_with("-release")));
 #endif
 }
+
 TEST_CASE("release asset name includes version and preset", "[utils]") {
     const auto name = get_release_asset_name("2.1.0", "msvc-release");
 #ifdef _WIN32
@@ -94,6 +98,7 @@ TEST_CASE("release asset name includes version and preset", "[utils]") {
     REQUIRE(name == "gitsync-v2.1.0-msvc-release");
 #endif
 }
+
 TEST_CASE("self_update rejects invalid downloaded executable", "[self_update]") {
     const auto root = std::filesystem::temp_directory_path() / "gitsync-self-update-test";
     std::filesystem::remove_all(root);

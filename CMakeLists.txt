@@ -60,3 +60,8 @@ target_compile_definitions(gitsync PRIVATE GITSYNC_VERSION="${PROJECT_VERSION}")
 set_target_properties(gitsync PROPERTIES CXX_MODULE_STD ON)
 
 install(TARGETS gitsync RUNTIME DESTINATION .)
+
+if(GITSYNC_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

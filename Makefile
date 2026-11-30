@@ -34,7 +34,7 @@ STAGED_CPP_FILES = $(shell git diff --cached --name-only --diff-filter=ACMR 2>/d
 CPP_SOURCE_FILES = $(shell find src tests -type f \( -false $(patsubst %,-o -name '*.%',$(SRC_EXTS)) \) 2>/dev/null)
 
 # Debug/Release install config: check for explicit -debug suffix to avoid false matches
-CMAKE_INSTALL_CONFIG := $(if $(filter %-debug,$(PRESET)),Debug,Release)
+CMAKE_INSTALL_CONFIG := $(if $(filter %-debug %-coverage %-asan %-tsan,$(PRESET)),Debug,Release)
 
 # ── Conan ──
 CONAN_CMD ?= $(shell command -v conan 2>/dev/null || echo uvx conan)
