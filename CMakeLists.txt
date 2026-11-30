@@ -7,6 +7,15 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Suppress MSVC C5202 warning about global module fragments
+# (import std; in module units is experimental but required for C++23 std)
+if(MSVC)
+    add_compile_options(/wd5202)
+endif()
+
+option(GITSYNC_BUILD_TESTS "Build tests" OFF)
+option(GITSYNC_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_FLAGS MATCHES "-stdlib=libc\\+\\+")
     set(_gitsync_libcxx_modules_json "/usr/lib/llvm-22/lib/libc++.modules.json")
     if(EXISTS "${_gitsync_libcxx_modules_json}")

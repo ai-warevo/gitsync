@@ -67,7 +67,7 @@ $(CONAN_TOOLCHAIN): conanfile.txt $(CONAN_PROFILE)
 deps: $(CONAN_TOOLCHAIN)
 
 configure: $(CONAN_TOOLCHAIN)
-	$(WIN_ENV_WRAP)cmake --preset $(PRESET)$(WIN_ENV_END)
+	$(WIN_ENV_WRAP)cmake --preset $(PRESET) -Wno-dev$(WIN_ENV_END)
 
 build: configure
 	$(WIN_ENV_WRAP)cmake --build --preset $(PRESET) --parallel$(WIN_ENV_END)

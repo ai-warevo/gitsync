@@ -11,3 +11,7 @@ compiler.cppstd=23
 tools.build:cxxflags=["-stdlib=libc++"]
 tools.build:exelinkflags=["-stdlib=libc++", "-static-libstdc++", "-lc++abi"]
 tools.build:sharedlinkflags=["-stdlib=libc++", "-static-libstdc++", "-lc++abi"]
+
+[buildenv]
+CC=clang-22
+CXX=clang++-22
