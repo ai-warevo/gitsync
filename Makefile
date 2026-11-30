@@ -91,7 +91,7 @@ deps: $(CONAN_TOOLCHAIN)
 
 configure: $(CONAN_TOOLCHAIN)
 	rm -f CMakeUserPresets.json
-	$(WIN_ENV_WRAP)cmake --preset $(PRESET) -Wno-dev$(WIN_ENV_END)
+	$(WIN_ENV_WRAP)cmake --preset $(PRESET) -DCMAKE_EXPERIMENTAL_CXX_IMPORT_STD="451f2fe2-a8a2-47c3-bc32-94786d8fc91b" -Wno-dev$(WIN_ENV_END)
 
 build: configure
 	$(WIN_ENV_WRAP)cmake --build --preset $(PRESET) --parallel$(WIN_ENV_END)
