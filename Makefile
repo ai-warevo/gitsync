@@ -81,6 +81,7 @@ help:
 $(CONAN_TOOLCHAIN): conanfile.txt $(CONAN_PROFILE)
 	$(CONAN_CMD) install . \
 		-pr=$(CONAN_PROFILE) \
+		--profile:build=$(CONAN_PROFILE) \
 		-s build_type=$(CMAKE_INSTALL_CONFIG) \
 		--output-folder=build/$(PRESET) \
 		--build=missing
