@@ -15,9 +15,11 @@ export struct CliArgs {
     bool json_output = false;
     bool help = false;
     bool version = false;
-    bool update = false;
     bool skip_host = false;
     bool cleanup = false;
+    bool check_update = false;
+    std::optional<std::string> update;
+    std::optional<std::string> config_path;
     int jobs = 1;
 
     [[nodiscard]] std::optional<std::string> log_level_override() const {

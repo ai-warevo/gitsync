@@ -10,7 +10,9 @@ find_package(fmt REQUIRED)
 find_package(spdlog REQUIRED)
 find_package(nlohmann_json REQUIRED)
 
-add_library(gitsync_core STATIC src/config.cpp src/cli.cpp src/config_reader.cpp)
+add_library(gitsync_core STATIC
+    src/config.cpp src/cli.cpp src/config_reader.cpp
+    src/process.cpp src/git_sync.cpp src/filter.cpp src/known_hosts.cpp src/utils.cpp src/json_output.cpp src/self_update.cpp)
 target_sources(gitsync_core
     PUBLIC
         FILE_SET CXX_MODULES
@@ -18,7 +20,14 @@ target_sources(gitsync_core
         FILES
             include/aw/gitsync/config.ixx
             include/aw/gitsync/cli.ixx
-            include/aw/gitsync/config_reader.ixx)
+            include/aw/gitsync/config_reader.ixx
+            include/aw/gitsync/process.ixx
+            include/aw/gitsync/git_sync.ixx
+            include/aw/gitsync/filter.ixx
+            include/aw/gitsync/known_hosts.ixx
+            include/aw/gitsync/utils.ixx
+            include/aw/gitsync/json_output.ixx
+            include/aw/gitsync/self_update.ixx)
 target_compile_features(gitsync_core PUBLIC cxx_std_23)
 target_link_libraries(gitsync_core PUBLIC fmt::fmt spdlog::spdlog nlohmann_json::nlohmann_json)
 

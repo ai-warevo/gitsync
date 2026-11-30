@@ -9,6 +9,7 @@ module;
 #include <vector>
 
 #include <nlohmann/json.hpp>
+#include <spdlog/spdlog.h>
 
 module aw.gitsync.config_reader;
 
@@ -54,78 +55,55 @@ std::optional<std::filesystem::path> get_home_dir() {
 
 PartialConfigSettings parse_json(const json& j) {
     PartialConfigSettings result;
-    
-    if (j.contains("log_level") && j["log_level"].is_string()) {
-        result.log_level = j["log_level"].get<std::string>();
-    }
-    if (j.contains("remote_branch_template") && j["remote_branch_template"].is_string()) {
-        result.remote_branch_template = j["remote_branch_template"].get<std::string>();
-    }
-    if (j.contains("source_remote_name") && j["source_remote_name"].is_string()) {
-        result.source_remote_name = j["source_remote_name"].get<std::string>();
-    }
-    if (j.contains("ssh_key_types") && j["ssh_key_types"].is_string()) {
-        result.ssh_key_types = j["ssh_key_types"].get<std::string>();
-    }
-    if (j.contains("max_retries") && j["max_retries"].is_number_integer()) {
-        result.max_retries = j["max_retries"].get<int>();
-    }
-    if (j.contains("update_check_url") && j["update_check_url"].is_string()) {
-        result.update_check_url = j["update_check_url"].get<std::string>();
-    }
-    if (j.contains("release_download_url_template") && j["release_download_url_template"].is_string()) {
-        result.release_download_url_template = j["release_download_url_template"].get<std::string>();
-    }
 
-    if (j.contains("remote_urls") && j["remote_urls"].is_object()) {
-        std::map<std::string, std::string> urls;
-        for (const auto& [key, val] : j["remote_urls"].items()) {
-            if (val.is_string()) {
-                urls[key] = val.get<std::string>();
-            }
-        }
-        result.remote_urls = urls;
-    }
+    spdlog::debug("Parsing config JSON: {}", j.dump());
 
-    if (j.contains("include_branches") && j["include_branches"].is_array()) {
-        std::vector<std::string> branches;
-        for (const auto& val : j["include_branches"]) {
-            if (val.is_string()) {
-                branches.push_back(val.get<std::string>());
-            }
+    /* Helper: pick snake_case over PascalCase when both present */
+    auto get_str = [&](const char* snake, const char* pascal) -> std::optional<std::string> {
+        if (j.contains(snake) && j[snake].is_string()) return j[snake].get<std::string>();
+        if (j.contains(pascal) && j[pascal].is_string()) return j[pascal].get<std::string>();
+        return std::nullopt;
+    };
+    auto get_int = [&](const char* snake, const char* pascal) -> std::optional<int> {
+        if (j.contains(snake) && j[snake].is_number_integer()) return j[snake].get<int>();
+        if (j.contains(pascal) && j[pascal].is_number_integer()) return j[pascal].get<int>();
+        return std::nullopt;
+    };
+    auto get_obj = [&](const char* snake, const char* pascal) -> std::optional<std::map<std::string,std::string>> {
+        const json* src = nullptr;
+        if (j.contains(snake) && j.at(snake).is_object()) src = &j.at(snake);
+        else if (j.contains(pascal) && j.at(pascal).is_object()) src = &j.at(pascal);
+        if (!src) return std::nullopt;
+        std::map<std::string, std::string> m;
+        for (const auto& [k, v] : src->items()) {
+            if (v.is_string()) m[k] = v.get<std::string>();
         }
-        result.include_branches = branches;
-    }
+        return m;
+    };
+    auto get_arr = [&](const char* snake, const char* pascal) -> std::optional<std::vector<std::string>> {
+        const json* src = nullptr;
+        if (j.contains(snake) && j.at(snake).is_array()) src = &j.at(snake);
+        else if (j.contains(pascal) && j.at(pascal).is_array()) src = &j.at(pascal);
+        if (!src) return std::nullopt;
+        std::vector<std::string> v;
+        for (const auto& item : *src) {
+            if (item.is_string()) v.push_back(item.get<std::string>());
+        }
+        return v;
+    };
 
-    if (j.contains("exclude_branches") && j["exclude_branches"].is_array()) {
-        std::vector<std::string> branches;
-        for (const auto& val : j["exclude_branches"]) {
-            if (val.is_string()) {
-                branches.push_back(val.get<std::string>());
-            }
-        }
-        result.exclude_branches = branches;
-    }
-
-    if (j.contains("include_remotes") && j["include_remotes"].is_array()) {
-        std::vector<std::string> remotes;
-        for (const auto& val : j["include_remotes"]) {
-            if (val.is_string()) {
-                remotes.push_back(val.get<std::string>());
-            }
-        }
-        result.include_remotes = remotes;
-    }
-
-    if (j.contains("exclude_remotes") && j["exclude_remotes"].is_array()) {
-        std::vector<std::string> remotes;
-        for (const auto& val : j["exclude_remotes"]) {
-            if (val.is_string()) {
-                remotes.push_back(val.get<std::string>());
-            }
-        }
-        result.exclude_remotes = remotes;
-    }
+    result.log_level                   = get_str("log_level", "LogLevel");
+    result.remote_branch_template      = get_str("remote_branch_template", "RemoteBranchTemplate");
+    result.source_remote_name          = get_str("source_remote_name", "SourceRemoteName");
+    result.ssh_key_types               = get_str("ssh_key_types", "SshKeyTypes");
+    result.update_check_url            = get_str("update_check_url", "UpdateCheckUrl");
+    result.release_download_url_template = get_str("release_download_url_template", "ReleaseDownloadUrlTemplate");
+    result.max_retries                 = get_int("max_retries", "MaxRetries");
+    result.remote_urls                 = get_obj("remote_urls", "RemoteUrls");
+    result.include_branches            = get_arr("include_branches", "IncludeBranches");
+    result.exclude_branches            = get_arr("exclude_branches", "ExcludeBranches");
+    result.include_remotes             = get_arr("include_remotes", "IncludeRemotes");
+    result.exclude_remotes             = get_arr("exclude_remotes", "ExcludeRemotes");
 
     return result;
 }
@@ -135,10 +113,20 @@ PartialConfigSettings parse_json(const json& j) {
 ConfigSettings ConfigReader::read_config() {
     auto paths = collect_config_paths();
 
+    if (paths.empty()) {
+        spdlog::warn("No config files found, using defaults");
+        return PartialConfigSettings().into_final_settings();
+    }
+
     PartialConfigSettings final_partial;
     for (const auto& path : paths) {
-        auto cfg = read_config_from_path(path);
-        final_partial.merge(cfg);
+        try {
+            auto cfg = read_config_from_path(path);
+            final_partial.merge(cfg);
+            spdlog::debug("Loaded config from: {}", path.string());
+        } catch (const std::exception& e) {
+            spdlog::warn("Failed to load config from {}: {}", path.string(), e.what());
+        }
     }
 
     return final_partial.into_final_settings();
@@ -162,28 +150,43 @@ PartialConfigSettings ConfigReader::read_config_from_path(const std::filesystem:
 std::vector<std::filesystem::path> ConfigReader::collect_config_paths() {
     std::vector<std::filesystem::path> paths;
 
+    spdlog::debug("Searching for config files...");
+
     if (auto env_path = safe_getenv("GITSYNC_CONFIG_PATH")) {
         auto p = std::filesystem::path(*env_path);
+        spdlog::debug("Checking GITSYNC_CONFIG_PATH: {}", p.string());
         if (std::filesystem::exists(p)) {
             paths.push_back(p);
+            spdlog::debug("Found config at: {}", p.string());
             return paths;
         }
     }
 
     if (auto home = get_home_dir()) {
         auto config_file = *home / ".gitsync" / "config.json";
+        spdlog::debug("Checking home config: {}", config_file.string());
         if (std::filesystem::exists(config_file)) {
             paths.push_back(config_file);
+            spdlog::debug("Found config at: {}", config_file.string());
         }
     }
 
+    /* Search for .gitsync/config.json in current dir and parent dirs (up to filesystem root) */
     try {
         auto current = std::filesystem::current_path();
-        auto config_file = current / ".gitsync" / "config.json";
-        if (std::filesystem::exists(config_file)) {
-            if (std::find(paths.begin(), paths.end(), config_file) == paths.end()) {
-                paths.push_back(config_file);
+        while (true) {
+            auto config_file = current / ".gitsync" / "config.json";
+            spdlog::debug("Checking for config: {}", config_file.string());
+            if (std::filesystem::exists(config_file)) {
+                if (std::find(paths.begin(), paths.end(), config_file) == paths.end()) {
+                    paths.push_back(config_file);
+                    spdlog::debug("Found config at: {}", config_file.string());
+                }
             }
+            
+            auto parent = current.parent_path();
+            if (parent == current) break;  /* Reached filesystem root */
+            current = parent;
         }
     } catch (...) {
         /* Current directory may be inaccessible */
