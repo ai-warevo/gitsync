@@ -42,7 +42,7 @@ make build PRESET=gcc-15-debug
 make test PRESET=gcc-15-debug
 ```
 
-Available presets: `gcc-15-debug`, `gcc-15-release`, `gcc-15-asan`, `gcc-15-tsan`, `gcc-15-coverage`, `clang22-libcxx-debug`, `clang22-libcxx-release`, `clang22-libstdcxx-debug`, `clang22-libstdcxx-release`, `msvc-debug`, `msvc-release`
+Available presets: `gcc-15-debug`, `gcc-15-release`, `gcc-15-asan`, `gcc-15-tsan`, `gcc-15-coverage`, `clang-22-libcxx-debug`, `clang-22-libcxx-release`, `clang-22-libstdcxx-debug`, `clang-22-libstdcxx-release`, `msvc-debug`, `msvc-release`
 
 ### Makefile Targets
 
@@ -208,7 +208,7 @@ make format
 ```
 gitsync/
 ├── CMakeLists.txt              # CMake configuration with import std; support
-├── CMakePresets.json           # Build presets (gcc-15, clang22, msvc)
+├── CMakePresets.json           # Build presets (gcc-15, clang-22, msvc)
 ├── Makefile                    # CI contract targets + Conan integration
 ├── VERSION                     # Project version (auto-read by CMake)
 ├── conanfile.txt               # Conan dependencies
